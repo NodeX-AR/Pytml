@@ -900,6 +900,115 @@
     }
     .hscroll-counter { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--accent-3); white-space: nowrap; }
 
+    /* ─── SCENE 3B: QUICK GUIDE & COPYABLE SNIPPET CARDS (#quickstart) ─── */
+    .quickstart { padding: 14vh 0; }
+    .guide-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 22px;
+    }
+    .guide-card {
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      opacity: 0;
+      transform: translate3d(0, 32px, 0) scale(0.97);
+      transition: opacity 0.6s var(--ease-out), transform 0.6s var(--ease-out), border-color 0.35s, box-shadow 0.45s var(--ease-out);
+      will-change: opacity, transform;
+    }
+    .guide-card.in {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+    .guide-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: relative;
+      z-index: 4;
+    }
+    .guide-step {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      color: var(--accent-3);
+      text-transform: uppercase;
+    }
+    .copy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 32px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(59, 130, 246, 0.32);
+      background: rgba(59, 130, 246, 0.1);
+      color: var(--accent-4);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.2s var(--ease-out);
+    }
+    .copy-btn:hover {
+      background: rgba(59, 130, 246, 0.22);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .copy-btn:active { transform: scale(0.96); }
+    .copy-btn.copied {
+      background: rgba(34, 197, 94, 0.16);
+      border-color: rgba(134, 239, 172, 0.5);
+      color: #86efac;
+    }
+    .guide-card h3 {
+      font-size: clamp(1.28rem, 2.2vw, 1.55rem);
+      position: relative;
+      z-index: 4;
+    }
+    .guide-desc {
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.55;
+      position: relative;
+      z-index: 4;
+    }
+    .guide-code {
+      margin-top: auto;
+      padding: 16px 18px;
+      border-radius: 14px;
+      background: rgba(4, 5, 8, 0.92);
+      border: 1px solid rgba(59, 130, 246, 0.2);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      line-height: 1.68;
+      color: #cbd5e1;
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      overflow: hidden;
+      position: relative;
+      z-index: 4;
+    }
+    .guide-code .t { color: var(--accent-3); }
+    .guide-code .a { color: #93c5fd; }
+    .guide-code .s { color: #86efac; }
+    .guide-code .k { color: #c084fc; }
+    .guide-foot {
+      margin-top: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 0.94rem;
+      color: var(--muted);
+    }
+
     /* ─── SCENE 5: EDITORIAL EXPANDING CHAPTER BANDS (USE CASES — NO GENERIC 2x2 GRID!) ─── */
     .usecases { padding: 15vh 0; }
     .usecases-layout {
@@ -1175,6 +1284,11 @@
       .hpanel .tag { margin-top: 12px; padding-top: 12px; font-size: 10px; }
       .hscroll-hud { padding: 0 20px; margin-top: 16px; }
 
+      .quickstart { padding: 10vh 0; }
+      .guide-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+      .guide-card { padding: 20px 18px; gap: 12px; border-radius: 18px; }
+      .guide-code { padding: 13px 14px; font-size: 11px; line-height: 1.58; }
+
       .usecases, .compare { padding: 10vh 0; }
       .faq { padding: 8vh 0 5vh; }
       .usecases-layout { grid-template-columns: minmax(0, 1fr); gap: 32px; }
@@ -1237,7 +1351,7 @@
       }
       .hero-title .line > span,
       .manifesto-text .word, .manifesto-text .m-brand, .manifesto-text .m-python, .manifesto-text .m-accent, .manifesto-text .m-code,
-      .reveal, .usecase-band, .stat, .faq-item, .compare-table tbody tr {
+      .reveal, .guide-card, .usecase-band, .stat, .faq-item, .compare-table tbody tr {
         opacity: 1 !important; transform: none !important; clip-path: none !important;
       }
       .marquee-track { animation: none !important; }
@@ -1262,6 +1376,7 @@
 
     <ul class="nav-links" aria-label="Primary">
       <li><a href="#how">How</a></li>
+      <li><a href="#quickstart">Quick start</a></li>
       <li><a href="#features">Features</a></li>
       <li><a href="#usecases">Use cases</a></li>
       <li><a href="#compare">Compare</a></li>
@@ -1279,10 +1394,11 @@
   <nav class="mobile-drawer" id="mobileDrawer" aria-label="Mobile navigation" aria-hidden="true">
     <ul class="mobile-drawer-links">
       <li><a href="#how"><span>How it works</span><span class="idx">01</span></a></li>
-      <li><a href="#features"><span>Features</span><span class="idx">02</span></a></li>
-      <li><a href="#usecases"><span>Use cases</span><span class="idx">03</span></a></li>
-      <li><a href="#compare"><span>Compare</span><span class="idx">04</span></a></li>
-      <li><a href="#faq"><span>FAQ</span><span class="idx">05</span></a></li>
+      <li><a href="#quickstart"><span>Quick start</span><span class="idx">02</span></a></li>
+      <li><a href="#features"><span>Features</span><span class="idx">03</span></a></li>
+      <li><a href="#usecases"><span>Use cases</span><span class="idx">04</span></a></li>
+      <li><a href="#compare"><span>Compare</span><span class="idx">05</span></a></li>
+      <li><a href="#faq"><span>FAQ</span><span class="idx">06</span></a></li>
     </ul>
     <div class="mobile-drawer-footer">
       <a href="demo.html" class="btn btn-primary"><span>Try the live demo →</span></a>
@@ -1401,6 +1517,90 @@
               </div>
             </div>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- QUICK GUIDE: COPYABLE HOW-TO SNIPPET CARDS -->
+    <section class="quickstart scene-seam" id="quickstart">
+      <div class="container">
+        <div class="section-head reveal">
+          <div class="kicker">Quick guide</div>
+          <h2>Copy, paste, <em>run Python.</em></h2>
+          <p>Drop one script tag into any HTML file and pick a pattern below. Works straight from static hosting or a local file.</p>
+        </div>
+
+        <div class="guide-grid">
+          <article class="cinema-card guide-card">
+            <div class="guide-head">
+              <span class="guide-step">01 / Script &amp; &lt;py&gt;</span>
+              <button type="button" class="copy-btn" aria-label="Copy quick start snippet"><i class="far fa-copy" aria-hidden="true"></i><span>Copy</span></button>
+            </div>
+            <h3>Minimal starter</h3>
+            <p class="guide-desc">Add the Pytml script once, then write ordinary Python inside a <code>&lt;py&gt;</code> block with built-in I/O.</p>
+            <pre class="guide-code"><code><span class="t">&lt;script</span> <span class="a">src</span>=<span class="s">"https://pytml.vercel.app/pytml.js"</span><span class="t">&gt;&lt;/script&gt;</span>
+
+<span class="t">&lt;py&gt;</span>
+name = <span class="a">input</span>(<span class="s">"Your name? "</span>)
+<span class="a">print</span>(<span class="s">f"Hi {name}!"</span>)
+<span class="t">&lt;/py&gt;</span></code></pre>
+          </article>
+
+          <article class="cinema-card guide-card">
+            <div class="guide-head">
+              <span class="guide-step">02 / Inline UI</span>
+              <button type="button" class="copy-btn" aria-label="Copy inline UI snippet"><i class="far fa-copy" aria-hidden="true"></i><span>Copy</span></button>
+            </div>
+            <h3>Numbered UI controls</h3>
+            <p class="guide-desc">Declare buttons (<code>&lt;btn1&gt;</code>) and inputs (<code>&lt;txt1&gt;</code>) directly inside <code>&lt;py1&gt;</code> and bind events.</p>
+            <pre class="guide-code"><code><span class="t">&lt;py1&gt;</span>
+<span class="t">&lt;btn1&gt;</span>Greet<span class="t">&lt;/btn1&gt;</span> <span class="t">&lt;txt1&gt;</span>
+
+<span class="k">def</span> <span class="a">show</span>(e):
+    <span class="a">print</span>(<span class="s">"Hi"</span>, txt1.value)
+
+btn1.on(<span class="s">"click"</span>, show)
+<span class="t">&lt;/py1&gt;</span></code></pre>
+          </article>
+
+          <article class="cinema-card guide-card">
+            <div class="guide-head">
+              <span class="guide-step">03 / DOM Events</span>
+              <button type="button" class="copy-btn" aria-label="Copy DOM binding snippet"><i class="far fa-copy" aria-hidden="true"></i><span>Copy</span></button>
+            </div>
+            <h3>Bind ordinary HTML</h3>
+            <p class="guide-desc">Any element ID becomes available to Python automatically. Uses safe <code>textContent</code> updates by default.</p>
+            <pre class="guide-code"><code><span class="t">&lt;button</span> <span class="a">id</span>=<span class="s">"go"</span><span class="t">&gt;</span>Run<span class="t">&lt;/button&gt;</span>
+<span class="t">&lt;p</span> <span class="a">id</span>=<span class="s">"out"</span><span class="t">&gt;&lt;/p&gt;</span>
+
+<span class="t">&lt;py&gt;</span>
+<span class="k">def</span> <span class="a">greet</span>(e):
+    out.text = <span class="s">"Hello from Python!"</span>
+
+go.on(<span class="s">"click"</span>, greet)
+<span class="t">&lt;/py&gt;</span></code></pre>
+          </article>
+
+          <article class="cinema-card guide-card">
+            <div class="guide-head">
+              <span class="guide-step">04 / Packages</span>
+              <button type="button" class="copy-btn" aria-label="Copy micropip package snippet"><i class="far fa-copy" aria-hidden="true"></i><span>Copy</span></button>
+            </div>
+            <h3>Install with micropip</h3>
+            <p class="guide-desc">Pull NumPy, pandas, Matplotlib, and compatible pure-Python or Pyodide packages directly in the tab.</p>
+            <pre class="guide-code"><code><span class="t">&lt;py&gt;</span>
+<span class="k">import</span> micropip
+<span class="k">await</span> micropip.install(<span class="s">"numpy"</span>)
+
+<span class="k">import</span> numpy <span class="k">as</span> np
+<span class="a">print</span>(np.mean([1, 2, 3]))
+<span class="t">&lt;/py&gt;</span></code></pre>
+          </article>
+        </div>
+
+        <div class="guide-foot reveal">
+          <span>Want to run live apps with buttons, plots, and micropip in action?</span>
+          <a href="demo.html" class="btn btn-ghost">Explore runnable demos →</a>
         </div>
       </div>
     </section>
@@ -2193,6 +2393,7 @@
     };
 
     observe('.reveal', 0.12, 0);
+    observe('.guide-card', 0.1, 0.08);
     observe('.usecase-band', 0.15, 0.08);
     observe('#compareBody tr', 0.1, 0.045);
     observe('.faq-item', 0.12, 0.035);
@@ -2221,10 +2422,46 @@
     }, { threshold: 0.2 });
     statEls.forEach(el => statObs.observe(el));
   } else {
-    document.querySelectorAll('.reveal, .usecase-band, #compareBody tr, .stat, .faq-item').forEach(el => el.classList.add('in'));
+    document.querySelectorAll('.reveal, .guide-card, .usecase-band, #compareBody tr, .stat, .faq-item').forEach(el => el.classList.add('in'));
     manifestoWords.forEach(w => { w.style.opacity = '1'; w.style.transform = 'none'; });
     if (manifestoPath) manifestoPath.style.strokeDashoffset = '0';
   }
+
+  // ─── 6B. COPYABLE SNIPPET BUTTONS ───
+  document.querySelectorAll('.copy-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const card = btn.closest('.guide-card');
+      const codeEl = card ? card.querySelector('.guide-code code') : null;
+      if (!codeEl) return;
+      const text = codeEl.textContent || '';
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+        const label = btn.querySelector('span');
+        const icon = btn.querySelector('i');
+        btn.classList.add('copied');
+        if (label) label.textContent = 'Copied';
+        if (icon) icon.className = 'fas fa-check';
+        clearTimeout(btn._copyTimer);
+        btn._copyTimer = setTimeout(() => {
+          btn.classList.remove('copied');
+          if (label) label.textContent = 'Copy';
+          if (icon) icon.className = 'far fa-copy';
+        }, 1800);
+      } catch (_) {}
+    });
+  });
 
   // ─── 7. FAQ ACCORDION ───
   document.querySelectorAll('.faq-item').forEach(item => {
