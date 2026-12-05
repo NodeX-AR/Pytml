@@ -7,7 +7,7 @@
 
 Changelog
 
-## 2.6.0 — 2026-11-29
+## 2.6.0 — 2026-12-05
 
 - Kept Pyodide `314.0.7` as the runtime in Pytml 2.6.
 - Injected the `pytml` helper module during startup.
