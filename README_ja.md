@@ -14,7 +14,8 @@
 
 **設定不要でブラウザ上でPythonを実行 ― サーバーは不要、scriptタグ1行だけです。**
 
-Pytml 2.5は、**Pyodide 314.0.7** をベースにした軽量なJavaScriptブリッジです。HTMLの中にPythonを書き、通常のDOM要素を操作でき、2.5ランタイムが対応する番号付きの簡易UI構文も使えます。
+Pytml 2.6は、**Pyodide 314.0.7** をベースにした軽量なJavaScriptブリッジです。HTMLの中にPythonを書き、通常のDOM要素を操作でき、2.6ランタイムが対応する番号付きの簡易UI構文も使えます。
+Pytml 2.6では起動時に `pytml` ヘルパーモジュールが自動注入され、Game Kit（`pytml.game`）は埋め込み済みで初回利用時に遅延コンパイルされます。
 
 > **Pyodide公式の関連プロジェクトです。サポートしてくださったPyodideチームに感謝します。**  
 > **Ditampilake ing [Python Weekly Edisi 772](https://www.pythonweekly.com/p/python-weekly-issue-772-november-19-2026)!**
@@ -41,9 +42,9 @@ print(f"Hi {name}!")
 
 `<py>` タグの中がPythonコードとして実行されます。`print()` の出力は画面に表示され、`input()` はブラウザ上の入力として動作します。
 
-## Pytml 2.5 のUI構文
+## Pytml 2.6 のUI構文
 
-`<pyN>` ブロック(`<py1>`、`<py2>` など)の中では、Pytml 2.5は次のような番号付きUIタグを認識します。
+`<pyN>` ブロック(`<py1>`、`<py2>` など)の中では、Pytml 2.6は次のような番号付きUIタグを認識します。
 
 ```html
 <py1>
