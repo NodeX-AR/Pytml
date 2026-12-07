@@ -12,6 +12,10 @@
 ---
 [English (Englisch)](README.md) | [日本語 (japanisch)](README_ja.md) | Deutsch | [简体中文 (chinesisch)](README_zh.md)
 ---
+# Pytml – Praxisbeispiel
+
+![Demo](snake.gif)
+---
 
 **Python im Browser ausführen – ohne Konfiguration, ohne Server, nur ein Script-Tag.**
 
