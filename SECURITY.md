@@ -4,6 +4,9 @@
 
 We recommend using the latest stable release. The beta version contains upcoming features and may have undiscovered bugs.
 
+The current version also may have some undiscovered bugs. You may feel free to do audit and submit the bugs to us !
+We will mention you here under our Hall Of Fame (HOF).
+
 If you are using the next version to help us test it, you can load it here:
 ```html
 <script src="https://cdn.jsdelivr.net/gh/NodeX-AR/Pytml@Test-Version/pytml.js"></script>
@@ -11,6 +14,7 @@ If you are using the next version to help us test it, you can load it here:
 
 | Version | Supported          |
 | ------- | ------------------ |
+| 2.6.x   | :white_check_mark: |
 | 2.5.x   | :white_check_mark: |
 | 2.4.x   | :white_check_mark: |
 | 2.3.x   | :white_check_mark: |
@@ -49,3 +53,8 @@ Instead, please report them using one of the following methods:
 - The potential impact.
 
 If you are confident in how to fix it, feel free to fork the repository, apply the patch, and open a Pull Request referencing the vulnerability. We will review it as quickly as possible and credit you in the release notes.
+
+---
+# HALL OF FAME
+
+- [@NodeX-AR](https://github.com/nodex-ar "Aswanth R")
