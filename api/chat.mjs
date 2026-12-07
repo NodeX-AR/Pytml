@@ -91,8 +91,8 @@ Key facts about Pytml:
 - Always check for latest version !
 - Project made and maintained by Aswanth R
 
-Latest update - Pytml V2.5.0:
-- In this version now pytml can control html
+Latest update - Pytml V2.6.0:
+- In this version now pytml can control html and has many game helpers
 - If you ever had making any thing with pytml refer https://github.com/nodex-ar/pytml/examples .It has examples for many uses with which you can get an idea about the usage of pytml!
 
 About the creator – Aswanth R:
