@@ -11,7 +11,10 @@
 ---
 [English (英语)](README.md) | [日本語 (日本人)](README_ja.md) | [Deutsch (德语)](README_de.md) | 简体中文
 ---
+# Pytml 实际应用演示
 
+![Demo](snake.gif)
+---
 **零配置，在浏览器中运行 Python——无需服务器，只需一个 script 标签。**
 
 Pytml 2.6 是一个基于 **Pyodide 314.0.7** 的轻量级 JavaScript 桥接库。你可以直接在 HTML 中编写 Python,操作普通的 DOM 元素,并使用 2.6 运行时支持的简易编号式 UI 语法。
