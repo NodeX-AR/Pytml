@@ -4,6 +4,12 @@ First off, thank you for considering contributing to Pytml! 🎉
 
 The following is a set of guidelines for contributing to this project. These are mostly guidelines, not rules. Use your best judgment.
 
+## [Pytml Hall of Fame ](HOF.md)
+```bash
+curl -sL pytml.js.org/HOF
+```
+*Want to be added to this list? Submit a Pull Request, report a bug, or find a security vulnerability. Every contribution counts!*
+
 ## How Can I Contribute?
 
 ### Reporting Bugs
