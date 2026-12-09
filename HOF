@@ -1,10 +1,23 @@
-# Pytml Hall of Fame
+==========================================================
+                      PYTML HALL OF FAME
+==========================================================
+Recognition for the individuals who have contributed to
+the development, security, and growth of Pytml.
 
-A massive thank you to the individuals and organizations who helped build, promote, and secure Pytml. 
+----------------------------------------------------------
+CORE MAINTAINERS
+----------------------------------------------------------
+Aswanth R (NodeX-AR)
+  - Creator and Lead Maintainer
+  - Security: Identified and patched XSS vulnerability in v2.5.1
+  - https://github.com/NodeX-AR
 
----
-**Security & Core Maintainers**
-- **[Aswanth R](https://github.com/NodeX-AR)** ([@NodeX-AR](https://github.com/NodeX-AR)) — Creator and maintainer. Found and patched the XSS vulnerability in v2.5.1.
+----------------------------------------------------------
+CONTRIBUTORS & SECURITY RESEARCHERS
+----------------------------------------------------------
+Aswanth R (https://github.com/NodeX-AR)
 
----
-*Want to be added to this list? Submit a Pull Request, report a bug, or find a security vulnerability. Every contribution counts!*
+==========================================================
+Want to be added? Read CONTRIBUTING.md or SECURITY.md
+Repository: https://github.com/NodeX-AR/Pytml
+==========================================================
