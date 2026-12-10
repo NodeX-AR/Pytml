@@ -1,5 +1,30 @@
 {
+  "outputDirectory": ".",
+  "rewrites": [
+    {
+      "source": "/HOF",
+      "destination": "/HOF.md"
+    }
+  ],
   "headers": [
+    {
+      "source": "/HOF.md",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
+        }
+      ]
+    },
+    {
+      "source": "/HOF",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
+        }
+      ]
+    },
     {
       "source": "/(.*)",
       "headers": [
