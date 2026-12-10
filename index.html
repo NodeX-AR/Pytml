@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
   <title>Pytml – Python + HTML in the Browser</title>
-  <meta name="description" content="Pytml 2.6 is a zero-config JavaScript bridge for Python + HTML, powered by Pyodide 314.0.7. It injects the pytml helper module at startup and lazily compiles the embedded Game Kit on first use.">
+  <meta name="description" content="Pytml 2.5 is a zero-config JavaScript bridge for Python + HTML, powered by Pyodide 0.314.0.7. Use normal Python, interact with HTML, and build demos and educational pages without a backend.">
   <meta name="keywords" content="Pytml, Python in browser, Python HTML, Pyodide, DOM, educational coding, static site Python, micropip, pyscript alternative, easy alternative, best recommended alternative of pyscipt">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
   <meta name="author" content="Aswanth R (NodeX-AR)">
@@ -13,12 +13,6 @@
   <link rel="sitemap" type="application/xml" title="Sitemap" href="https://pytml.js.org/sitemap.xml" />
   <meta name="google-site-verification" content="ri10nA5CuSxwYGnZIdeVOJl2eh8FayQ2ydsNIrGJTo8" />
   <meta name="directree-verify" content="directree-verify=c1f003e8ec53f51ee286b414bb6754f8">
-  <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-5BS56746"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-</script>
 
   <link rel="icon" href="/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" href="/favicon-16x16.png" sizes="16x16">
@@ -33,7 +27,7 @@
 
   <meta property="og:type" content="website">
   <meta property="og:title" content="Pytml – Python + HTML in the Browser (vs PyScript & Flask)">
-  <meta property="og:description" content="Run Python in HTML with zero config. Compare with PyScript & Flask – 100KB, no server, instant setup. Honest, fast, lazy.">
+  <meta property="og:description" content="Run Python in HTML with zero config. Compare with PyScript & Flask – 15KB, no server, instant setup. Honest, fast, lazy.">
   <meta property="og:url" content="https://pytml.js.org/">
   <meta property="og:image" content="https://pytml.js.org/preview.png">
   <meta property="og:image:width" content="1200">
@@ -44,7 +38,7 @@
 
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Pytml – Python + HTML in the Browser (vs PyScript & Flask)">
-  <meta name="twitter:description" content="Zero-config Python in HTML – compare vs PyScript & Flask. 100KB, faster, simpler, no backend.">
+  <meta name="twitter:description" content="Zero-config Python in HTML – compare vs PyScript & Flask. 15KB, faster, simpler, no backend.">
   <meta name="twitter:image" content="https://pytml.js.org/preview.png">
 
   <script type="application/ld+json">
@@ -57,11 +51,11 @@
         "mainEntityOfPage": { "@type": "WebPage", "@id": "https://pytml.js.org/" },
         "name": "Pytml",
         "alternateName": "Python in HTML Bridge",
-        "headline": "Pytml 2.6 – Python + HTML in the Browser",
-        "description": "Pytml 2.6 is a zero-config JavaScript bridge that runs Python in HTML using Pyodide and WebAssembly. It injects the pytml helper module at startup and embeds the Game Kit for lazy first-use compilation.",
+        "headline": "Pytml 2.5 – Python + HTML in the Browser",
+        "description": "Pytml 2.5 is a zero-config JavaScript bridge that runs Python in HTML using Pyodide and WebAssembly. It adds DOM interaction, browser input, numbered inline UI controls, events and micropip-backed package support.",
         "keywords": ["Pytml", "PyScript alternative", "Flask alternative", "Python in Browser", "Zero Config Python"],
         "applicationCategory": "DeveloperApplication",
-        "softwareVersion": "2.6.0",
+        "softwareVersion": "2.5.1",
         "datePublished": "2026-06-04",
         "dateModified": "2026-10-02",
         "license": "https://github.com/NodeX-AR/Pytml/blob/main/LICENSE",
@@ -183,7 +177,7 @@
       {
         "@type": "FAQPage",
         "mainEntity": [
-          { "@type": "Question", "name": "What is the actual bundle size of Pytml?", "acceptedAnswer": { "@type": "Answer", "text": "Pytml ships a small JavaScript bridge and loads Pyodide 314.0.7 lazily from CDN on first Python execution, then reuses the browser cache. Exact transfer size varies by browser and cache state." } },
+          { "@type": "Question", "name": "What is the actual bundle size of Pytml?", "acceptedAnswer": { "@type": "Answer", "text": "Pytml loads its JavaScript bridge immediately and loads Pyodide 0.314.0.7 from the configured CDN during startup. The exact transfer size varies with the browser and cache state." } },
           { "@type": "Question", "name": "Can I use Pytml with React, Vue, or other JS frameworks?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Pytml is framework-agnostic. You can drop the script tag in any HTML page, including those generated by React or Vue. It scans the DOM for <py> tags after the framework renders." } },
           { "@type": "Question", "name": "What Python packages are supported?", "acceptedAnswer": { "@type": "Answer", "text": "Pytml uses Pyodide's package environment and micropip workflow. Packages available in the Pyodide distribution, including NumPy, pandas and Matplotlib, can be used when compatible with the browser runtime." } },
           { "@type": "Question", "name": "How does Pytml handle errors and debugging?", "acceptedAnswer": { "@type": "Answer", "text": "Python tracebacks are captured and rendered directly in the browser terminal box. Syntax errors, runtime exceptions, and import errors all appear with line numbers and stack traces, just like a local Python REPL." } },
@@ -1420,7 +1414,7 @@
         <div class="hero-ring" id="heroRing" aria-hidden="true"></div>
         <div class="hero-content" id="heroContent">
           <div class="hero-eyebrow">
-            <span class="brand-blue">Pytml 2.6</span>
+            <span class="brand-blue">Pytml 2.5</span>
             <span>— powered by Pyodide</span>
           </div>
           <h1 class="hero-title">
@@ -1482,7 +1476,7 @@
                 <h3 class="rw-step-title" id="rwTitle">Pyodide from CDN</h3>
                 <div class="rw-code-block" id="rwCode"></div>
                 <div class="rw-status">
-                  <span id="rwFootLeft">Pyodide 314.0.7</span>
+                  <span id="rwFootLeft">Pyodide 0.314.0.7</span>
                   <span id="rwFootRight" style="color: var(--accent-3);">WebAssembly</span>
                 </div>
               </div>
@@ -1593,7 +1587,7 @@ go.on(<span class="s">"click"</span>, greet)
               <button type="button" class="copy-btn" aria-label="Copy micropip package snippet"><i class="far fa-copy" aria-hidden="true"></i><span>Copy</span></button>
             </div>
             <h3>Install with micropip</h3>
-            <p class="guide-desc">Pull NumPy, pandas, Matplotlib, and compatible pure-Python or Pyodide packages directly in the tab, then mix them with the built-in Game Kit APIs.</p>
+            <p class="guide-desc">Pull NumPy, pandas, Matplotlib, and compatible pure-Python or Pyodide packages directly in the tab.</p>
             <pre class="guide-code"><code><span class="t">&lt;py&gt;</span>
 <span class="k">import</span> micropip
 <span class="k">await</span> micropip.install(<span class="s">"numpy"</span>)
@@ -1658,7 +1652,7 @@ go.on(<span class="s">"click"</span>, greet)
               <h3>Framework-agnostic</h3>
               <p>Works inside React, Vue, Svelte, or plain HTML. Pytml scans the DOM after any framework renders — no integration needed.</p>
             </div>
-            <div class="tag">Apache 2.0 · ~100KB</div>
+            <div class="tag">Apache 2.0 · ~15KB</div>
           </article>
         </div>
 
@@ -1761,7 +1755,7 @@ go.on(<span class="s">"click"</span>, greet)
               </tr>
               <tr>
                 <td>Bundle size</td>
-                <td class="yes pytml-cell" data-col="Pytml">✔ ~100 KB</td>
+                <td class="yes pytml-cell" data-col="Pytml">✔ ~15 KB</td>
                 <td class="mid" data-col="PyScript">~ Larger</td>
                 <td class="no" data-col="Flask">— N/A</td>
               </tr>
@@ -1776,12 +1770,6 @@ go.on(<span class="s">"click"</span>, greet)
                 <td class="yes pytml-cell" data-col="Pytml">✔ Zero</td>
                 <td class="mid" data-col="PyScript">~ py-config file</td>
                 <td class="mid" data-col="Flask">~ Full project</td>
-              </tr>
-              <tr>
-                <td>Game Kit helpers</td>
-                <td class="yes pytml-cell" data-col="Pytml">✔ Built-in module</td>
-                <td class="no" data-col="PyScript">✘ Not bundled</td>
-                <td class="no" data-col="Flask">— N/A</td>
               </tr>
               <tr>
                 <td>Best for</td>
@@ -1890,7 +1878,7 @@ go.on(<span class="s">"click"</span>, greet)
           <div class="faq-list" id="faqList">
             <div class="faq-item">
               <button type="button" class="faq-q" aria-expanded="false"><span>What is the actual bundle size of Pytml?</span><span class="plus" aria-hidden="true"></span></button>
-              <div class="faq-a"><div class="faq-a-inner">The Pytml wrapper is ~100KB minified. The Pyodide runtime (~6MB) is loaded lazily from CDN only when Python code actually runs, so the initial page load isn't blocked.</div></div>
+              <div class="faq-a"><div class="faq-a-inner">The Pytml wrapper is ~15KB minified. The Pyodide runtime (~6MB) is loaded lazily from CDN only when Python code actually runs, so the initial page load isn't blocked.</div></div>
             </div>
             <div class="faq-item">
               <button type="button" class="faq-q" aria-expanded="false"><span>Can I use Pytml with React, Vue, or other JS frameworks?</span><span class="plus" aria-hidden="true"></span></button>
@@ -2121,8 +2109,8 @@ go.on(<span class="s">"click"</span>, greet)
     {
       phase: '01 / LOAD',
       title: 'Pyodide from CDN',
-      code: `<span class="k">import</span> pyodide\n<span class="s">→ 314.0.7</span>\n<span class="s">→ ~6MB (cached in browser)</span>`,
-      left: 'Pyodide 314.0.7',
+      code: `<span class="k">import</span> pyodide\n<span class="s">→ 0.314.0.7</span>\n<span class="s">→ ~6MB (cached in browser)</span>`,
+      left: 'Pyodide 0.314.0.7',
       right: 'WebAssembly'
     },
     {

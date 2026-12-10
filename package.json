@@ -6,16 +6,16 @@
   "engines": {
     "node": ">=18"
   },
-  "dependencies": {
-    "@upstash/redis": "^1.34.3"
-  },
   "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
     "build": "node tools/build.mjs",
     "test": "node --test tests/runtime.test.js",
-    "test:integration": "node tests/integration/run.mjs"
+    "lint": "node --check server.js api/chat.mjs api/count.js api/badge.js src/pytml-runtime.js tools/build.mjs"
   },
-  "devDependencies": {
-    "jsdom": "^26.1.0",
-    "pyodide": "314.0.7"
+  "dependencies": {
+    "@google/genai": "^3.7.0",
+    "@upstash/redis": "^1.34.3",
+    "express": "^5.3.0"
   }
 }
