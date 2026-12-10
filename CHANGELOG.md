@@ -1,11 +1,18 @@
-# Pytml 2.5.1
+# Pytml 2.6.0
 
-- Supports inline Python on `file://` pages while keeping Pyodide on HTTPS.
-- Loads Pyodide only when a page contains Python blocks.
-- Gives a clear error for relative local Python `src` files under `file://`.
-- Improves async callbacks, timer handling, and HTML escaping.
+- Keeps Pyodide `314.0.7` as the runtime.
+- Injects the `pytml` helper module at startup.
+- Embeds `pytml.game` (Game Kit) and compiles it lazily on first use.
+- Updates multilingual READMEs and the main website copy for the 2.6 release.
 
 Changelog
+
+## 2.6.0 — 2026-12-05
+
+- Kept Pyodide `314.0.7` as the runtime in Pytml 2.6.
+- Injected the `pytml` helper module during startup.
+- Embedded the Game Kit as `pytml.game` with lazy first-use compilation.
+- Updated README files (EN/DE/JA/ZH) and website metadata/content to reflect 2.6.
 
 ## 2.5.1 — 2026-10-19
 

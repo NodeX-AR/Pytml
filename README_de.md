@@ -12,10 +12,15 @@
 ---
 [English (Englisch)](README.md) | [日本語 (japanisch)](README_ja.md) | Deutsch | [简体中文 (chinesisch)](README_zh.md)
 ---
+# Pytml – Praxisbeispiel
+
+![Demo](snake.gif)
+---
 
 **Python im Browser ausführen – ohne Konfiguration, ohne Server, nur ein Script-Tag.**
 
-Pytml 2.5 ist eine leichtgewichtige JavaScript-Brücke auf Basis von **Pyodide 314.0.7**. Schreiben Sie Python direkt in HTML, arbeiten Sie mit gewöhnlichen DOM-Elementen und nutzen Sie die kleine nummerierte UI-Syntax, die die 2.5-Laufzeitumgebung unterstützt.
+Pytml 2.6 ist eine leichtgewichtige JavaScript-Brücke auf Basis von **Pyodide 314.0.7**. Schreiben Sie Python direkt in HTML, arbeiten Sie mit gewöhnlichen DOM-Elementen und nutzen Sie die kleine nummerierte UI-Syntax, die die 2.6-Laufzeitumgebung unterstützt.
+Pytml 2.6 injiziert beim Start außerdem automatisch das Hilfsmodul `pytml`; das Game Kit (`pytml.game`) ist eingebettet und wird bei der ersten Nutzung lazy kompiliert.
 
 > **Offizielles Pyodide-Related-Project. Vielen Dank an das Pyodide-Team für die Unterstützung!**  
 > **Vorgestellt in [Python Weekly Ausgabe 772](https://www.pythonweekly.com/p/python-weekly-issue-772-november-19-2026)!**
@@ -42,9 +47,9 @@ print(f"Hi {name}!")
 
 Der Inhalt des `<py>`-Tags wird als Python-Code ausgeführt. Die Ausgabe von `print()` wird auf der Seite angezeigt, und `input()` funktioniert als Eingabe im Browser.
 
-## Pytml-2.5-UI-Syntax
+## Pytml-2.6-UI-Syntax
 
-Innerhalb eines `<pyN>`-Blocks (z. B. `<py1>`, `<py2>`) erkennt Pytml 2.5 nummerierte UI-Tags wie diese:
+Innerhalb eines `<pyN>`-Blocks (z. B. `<py1>`, `<py2>`) erkennt Pytml 2.6 nummerierte UI-Tags wie diese:
 
 ```html
 <py1>

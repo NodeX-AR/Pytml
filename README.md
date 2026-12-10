@@ -10,10 +10,14 @@
 ---
 **English** | [日本語 (Japanese)](README_ja.md) | [Deutsch (German)](README_de.md) | [简体中文 (Chinese)](README_zh.md)
 ---
+# Pytml Real world demo
 
+![Demo](snake.gif)
+---
 **Run Python in your browser with zero configuration — no server, just a script tag.**
 
-Pytml 2.5 is a lightweight JavaScript bridge built on **Pyodide 314.0.7**. Write Python inside HTML, interact with ordinary DOM elements, and use the small numbered UI syntax supported by the 2.5 runtime.
+Pytml 2.6 is a lightweight JavaScript bridge built on **Pyodide 314.0.7**. Write Python inside HTML, interact with ordinary DOM elements, and use the small numbered UI syntax supported by the 2.6 runtime.
+Pytml 2.6 also injects the `pytml` helper module at startup, and embeds the Game Kit (`pytml.game`) so it compiles lazily on first use.
 
 > **Official Pyodide Related Project. Thank you to the Pyodide team for the support!**  
 > **Featured in [Python Weekly Issue 772](https://www.pythonweekly.com/p/python-weekly-issue-772-november-19-2026)!**
@@ -37,9 +41,9 @@ print(f"Hi {name}!")
 </py>
 ```
 
-## Pytml 2.5 UI Syntax
+## Pytml 2.6 UI Syntax
 
-Inside a `<pyN>` block, Pytml 2.5 recognizes numbered UI tags such as:
+Inside a `<pyN>` block, Pytml 2.6 recognizes numbered UI tags such as:
 
 ```html
 <py1>

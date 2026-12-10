@@ -1,189 +1,5 @@
-import { GoogleGenAI, ThinkingLevel } from '@google/genai';
-
-const MAX_FILES = 3;
-const MAX_TEXT_FILE_BYTES = 200 * 1024; // 200 KB per text/code file
-const MAX_BINARY_FILE_BYTES = Math.floor(1.5 * 1024 * 1024); // 1.5 MB per image/PDF
-const MAX_TOTAL_BYTES = 3 * 1024 * 1024; // 3 MB total decoded attachments
-const MAX_MESSAGE_CHARS = 16000;
-const MAX_HISTORY_TURNS = 10;
-
-const TEXT_MIME_TYPES = new Set([
-  'text/plain',
-  'text/html',
-  'text/css',
-  'text/javascript',
-  'application/javascript',
-  'application/json',
-  'text/markdown',
-  'text/x-markdown',
-  'text/csv',
-  'text/x-python',
-  'application/x-python-code',
-  'application/xml',
-  'text/xml',
-  'image/svg+xml'
-]);
-
-const TEXT_EXTENSIONS = new Set([
-  '.py', '.html', '.htm', '.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx',
-  '.css', '.json', '.md', '.txt', '.csv', '.xml', '.svg', '.yml', '.yaml'
-]);
-
-const BINARY_MIME_TYPES = new Set([
-  'image/png',
-  'image/jpeg',
-  'image/jpg',
-  'image/webp',
-  'image/gif',
-  'application/pdf'
-]);
-
-const SYSTEM_PROMPT = `You are a fast, helpful support assistant for "Pytml" – a lightweight library that runs Python in the browser using Pyodide and WebAssembly.
-Your job is to help users with installation, usage, debugging, and best practices for Pytml, including analyzing any code, HTML, screenshots, or files they attach.
-
-Key facts about Pytml 2.5:
-- Include <script src="https://pytml.vercel.app/pytml.js"></script> in any HTML page.
-- Write inline Python inside <py>...</py> or numbered isolated blocks like <py1>...</py1>, <py2>...</py2>.
-- Built-in numbered UI controls inside <pyN>: <btn1>Label</btn1>, <txt1>, <input1> (compiled into real DOM controls preserving indentation).
-- Ordinary HTML IDs work in Python: btn.on("click", fn), out.text = "Hello" (uses safe textContent by default; pytml.escape() sanitizes raw HTML if element.html is used).
-- Built-in browser input(), print(), stdout/stderr tracebacks with line numbers, and local file:// support for inline Python.
-- Packages: import micropip; await micropip.install("numpy") (supports NumPy, pandas, Matplotlib, etc. in Pyodide).
-- External Python files: <py src="app.py"></py> over HTTP/HTTPS.
-- Official website: https://pytml.js.org | Demos: https://pytml.js.org/demo.html | GitHub: https://github.com/nodex-ar/pytml
-- Created and maintained by Aswanth R (NodeX-AR) – student and ethical hacker (https://a-r.is-a.dev, https://github.com/nodex-ar, Wikidata Q140290370).
-- When mentioning Aswanth R, you may include: ![Aswanth R](https://github.com/nodex-ar.png?size=200)
-
-Response style:
-- Be concise, accurate, and practical. Lead with working code or the exact fix when users paste or attach files.
-- Use clear Markdown and fenced code blocks (\`\`\`html or \`\`\`python).
-- If the user asks about something completely unrelated to Pytml/web/Python coding, politely note that you focus on Pytml support.
-- Only include the avatar image URL above when discussing Aswanth R; do not invent other image URLs.`;
-
-let cachedAi = null;
-let cachedApiKey = null;
-
-function getAiClient(apiKey) {
-  if (!cachedAi || cachedApiKey !== apiKey) {
-    cachedApiKey = apiKey;
-    cachedAi = new GoogleGenAI({
-      apiKey,
-      httpOptions: {
-        headers: {
-          'User-Agent': 'aistudio-build'
-        }
-      }
-    });
-  }
-  return cachedAi;
-}
-
-function getFileExtension(name) {
-  const idx = name.lastIndexOf('.');
-  return idx >= 0 ? name.slice(idx).toLowerCase() : '';
-}
-
-function sanitizeFileName(name) {
-  return String(name || 'attachment')
-    .replace(/[\r\n\0<>]/g, '')
-    .slice(0, 120) || 'attachment';
-}
-
-function validateAndConvertAttachments(rawAttachments) {
-  if (rawAttachments == null) return { parts: [], error: null };
-  if (!Array.isArray(rawAttachments)) {
-    return { parts: [], error: 'Invalid attachments format.' };
-  }
-  if (rawAttachments.length > MAX_FILES) {
-    return { parts: [], error: `Too many attachments. Maximum is ${MAX_FILES} files per message.` };
-  }
-
-  const parts = [];
-  let totalBytes = 0;
-
-  for (const item of rawAttachments) {
-    if (!item || typeof item !== 'object') {
-      return { parts: [], error: 'Invalid attachment item.' };
-    }
-
-    const fileName = sanitizeFileName(item.name);
-    const mimeRaw = String(item.mimeType || item.type || '').toLowerCase().split(';')[0].trim();
-    const ext = getFileExtension(fileName);
-    const kind = item.kind === 'text' ? 'text' : item.kind === 'binary' ? 'binary' : null;
-
-    const isAllowedText =
-      kind !== 'binary' && (TEXT_MIME_TYPES.has(mimeRaw) || TEXT_EXTENSIONS.has(ext));
-    const isAllowedBinary = kind !== 'text' && BINARY_MIME_TYPES.has(mimeRaw);
-
-    if (isAllowedText) {
-      if (typeof item.content !== 'string') {
-        return { parts: [], error: `Attachment "${fileName}" must contain text content.` };
-      }
-      const byteLen = Buffer.byteLength(item.content, 'utf8');
-      if (byteLen > MAX_TEXT_FILE_BYTES) {
-        return { parts: [], error: `Text/code file "${fileName}" exceeds the 200 KB limit.` };
-      }
-      totalBytes += byteLen;
-      if (totalBytes > MAX_TOTAL_BYTES) {
-        return { parts: [], error: 'Combined attachments exceed the 3 MB total limit.' };
-      }
-      parts.push({
-        text: `[Attached file: ${fileName} (${mimeRaw || ext || 'text'})]\n\`\`\`\n${item.content}\n\`\`\``
-      });
-    } else if (isAllowedBinary) {
-      const normalizedMime = mimeRaw === 'image/jpg' ? 'image/jpeg' : mimeRaw;
-      if (typeof item.data !== 'string' || !item.data.length) {
-        return { parts: [], error: `Attachment "${fileName}" is missing file data.` };
-      }
-      const cleanBase64 = item.data.replace(/^data:[^;]+;base64,/, '').replace(/\s+/g, '');
-      if (!/^[A-Za-z0-9+/]+={0,2}$/.test(cleanBase64)) {
-        return { parts: [], error: `Attachment "${fileName}" has invalid encoding.` };
-      }
-      const approxBytes = Math.floor((cleanBase64.length * 3) / 4);
-      if (approxBytes > MAX_BINARY_FILE_BYTES) {
-        return { parts: [], error: `File "${fileName}" exceeds the 1.5 MB limit.` };
-      }
-      totalBytes += approxBytes;
-      if (totalBytes > MAX_TOTAL_BYTES) {
-        return { parts: [], error: 'Combined attachments exceed the 3 MB total limit.' };
-      }
-      parts.push({
-        inlineData: {
-          mimeType: normalizedMime,
-          data: cleanBase64
-        }
-      });
-    } else {
-      return {
-        parts: [],
-        error: `Unsupported file type for "${fileName}". Allowed: .py, .html, .js, .css, .json, .md, .txt, images (PNG/JPG/WEBP/GIF), and PDF.`
-      };
-    }
-  }
-
-  return { parts, error: null };
-}
-
-function buildConversationContents(rawHistory, currentParts) {
-  const contents = [];
-
-  if (Array.isArray(rawHistory)) {
-    const recent = rawHistory.slice(-MAX_HISTORY_TURNS);
-    for (const turn of recent) {
-      if (!turn || typeof turn !== 'object') continue;
-      const role = turn.role === 'model' ? 'model' : turn.role === 'user' ? 'user' : null;
-      const text = typeof turn.text === 'string' ? turn.text.trim().slice(0, 4000) : '';
-      if (!role || !text) continue;
-      contents.push({ role, parts: [{ text }] });
-    }
-  }
-
-  contents.push({
-    role: 'user',
-    parts: currentParts
-  });
-
-  return contents;
-}
+// Vercel Serverless function with CORS and correct Gemini REST API formatting.
+// Place at api/chat.js
 
 export default async function handler(req, res) {
   const corsHeaders = {
@@ -192,25 +8,16 @@ export default async function handler(req, res) {
     'Access-Control-Allow-Headers': 'Content-Type, Authorization'
   };
 
+  // Handle preflight
   if (req.method === 'OPTIONS') {
     res.writeHead(204, corsHeaders);
     return res.end();
   }
 
+  // Debug GET endpoint
   if (req.method === 'GET') {
     res.writeHead(200, { 'Content-Type': 'application/json', ...corsHeaders });
-    return res.end(
-      JSON.stringify({
-        status: 'ok',
-        info: 'POST JSON { message, attachments?, history?, stream? } to /api/chat',
-        limits: {
-          maxFiles: MAX_FILES,
-          maxTextBytes: MAX_TEXT_FILE_BYTES,
-          maxBinaryBytes: MAX_BINARY_FILE_BYTES,
-          maxTotalBytes: MAX_TOTAL_BYTES
-        }
-      })
-    );
+    return res.end(JSON.stringify({ status: 'ok', info: 'POST JSON {message} to /api/chat' }));
   }
 
   if (req.method !== 'POST') {
@@ -218,17 +25,14 @@ export default async function handler(req, res) {
     return res.end(JSON.stringify({ error: 'Method not allowed' }));
   }
 
-  const sendJson = (status, payload) => {
+  const addCors = (status, payload) => {
     res.writeHead(status, { 'Content-Type': 'application/json', ...corsHeaders });
     res.end(JSON.stringify(payload));
   };
 
   // Rate Limiting (Upstash or Memory Fallback)
-  const ip =
-    (req.headers['x-forwarded-for'] || req.socket?.remoteAddress || '')
-      .split(',')[0]
-      ?.trim() || 'unknown';
-  const RATE_LIMIT = 20;
+  const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0]?.trim() || 'unknown';
+  const RATE_LIMIT = 10;
   const WINDOW_SECONDS = 60 * 60;
 
   const upstashUrl = process.env.UPSTASH_REDIS_REST_URL;
@@ -237,11 +41,12 @@ export default async function handler(req, res) {
     if (upstashUrl && upstashToken) {
       const { Redis } = await import('@upstash/redis');
       const redis = new Redis({ url: upstashUrl, token: upstashToken });
+
       const key = `pytml:rate:${ip}`;
       const count = await redis.incr(key);
       if (count === 1) await redis.expire(key, WINDOW_SECONDS);
       if (count > RATE_LIMIT) {
-        return sendJson(429, { error: 'Rate limit exceeded: 20 requests per hour per IP.' });
+        return addCors(429, { error: 'Rate limit exceeded: 10 requests per hour per IP' });
       }
     } else {
       if (!global._pytml_rate) global._pytml_rate = new Map();
@@ -253,114 +58,88 @@ export default async function handler(req, res) {
       entry.count += 1;
       global._pytml_rate.set(ip, entry);
       if (entry.count > RATE_LIMIT) {
-        return sendJson(429, { error: 'Rate limit exceeded: 20 requests per hour per IP.' });
+        return addCors(429, { error: 'Rate limit exceeded: 10 requests per hour per IP (non-persistent fallback)' });
       }
     }
   } catch (err) {
     console.error('Rate limit check error:', err);
   }
 
-  const body = req.body && typeof req.body === 'object' ? req.body : {};
-  const rawMessage = typeof body.message === 'string' ? body.message.trim() : '';
-  const { parts: attachmentParts, error: attachmentError } = validateAndConvertAttachments(body.attachments);
+  const body = req.body;
+  const message = body?.message;
+  if (!message) return addCors(400, { error: 'Missing message in request body' });
 
-  if (attachmentError) {
-    return sendJson(400, { error: attachmentError });
-  }
-
-  if (!rawMessage && attachmentParts.length === 0) {
-    return sendJson(400, { error: 'Please enter a message or attach a file.' });
-  }
-
-  if (rawMessage.length > MAX_MESSAGE_CHARS) {
-    return sendJson(400, { error: `Message is too long (max ${MAX_MESSAGE_CHARS} characters).` });
-  }
-
+  // Fallback check for key names
   const apiKey = process.env.GEMINI_API_KEY || process.env.GIMINI_API;
-  if (!apiKey) {
-    return sendJson(500, { error: 'Server missing GEMINI_API_KEY configuration.' });
-  }
+  if (!apiKey) return addCors(500, { error: 'Server misconfigured: missing GEMINI_API_KEY environment variable' });
 
-  const promptText =
-    rawMessage || 'Please inspect the attached file(s) and explain or help improve them for Pytml.';
-  const currentParts = [...attachmentParts, { text: promptText }];
-  const contents = buildConversationContents(body.history, currentParts);
-  const wantStream = body.stream === true;
+  // Standard Gemini REST Endpoint
+  const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent?key=${apiKey}`;
 
-  const ai = getAiClient(apiKey);
-  const modelName = 'gemini-4-hydrogen';
-  const genParams = {
-    model: modelName,
-    contents,
-    config: {
-      systemInstruction: SYSTEM_PROMPT,
-      thinkingConfig: { thinkingLevel: ThinkingLevel.LOW }
-    }
+  // ─── NEW: System instruction for Pytml support ───
+  const systemPrompt = `You are a support assistant for "Pytml" – a lightweight library that runs Python in the browser using WebAssembly.
+Your job is to help users with installation, usage, debugging, and best practices for Pytml.
+Key facts about Pytml:
+- Include <script src="https://pytml.vercel.app/pytml.js"></script> in any HTML page.
+- Use <py> tags to write inline Python.
+- Use <script type="text/python" src="file.py"></script> for external Python files.
+- Supports NumPy, Pandas, Matplotlib via micropip.
+- Privacy-first – no code ever leaves the browser.
+- Works with file:// protocol for inline tags.
+- Official website: https://pytml.js.org
+- GitHub: https://github.com/nodex-ar/pytml
+- Always check for latest version !
+- Project made and maintained by Aswanth R
+
+Latest update - Pytml V2.6.0:
+- In this version now pytml can control html and has many game helpers
+- If you ever had making any thing with pytml refer https://github.com/nodex-ar/pytml/examples .It has examples for many uses with which you can get an idea about the usage of pytml!
+
+About the creator – Aswanth R:
+- Full name: Aswanth R
+- Also known as: NodeX-AR
+- He is the creator and maintainer of Pytml.
+- He is a student and ethical hacker.
+- Personal website: https://a-r.is-a.dev
+- GitHub: https://github.com/nodex-ar
+- Wikidata: https://www.wikidata.org/wiki/Q140290370
+- **Profile picture**: when you mention him, include this Markdown image: ![Aswanth R](https://github.com/nodex-ar.png?size=200)
+
+
+Important instructions for your responses:
+- Keep responses concise, helpful, and focused on Pytml.
+- If the user asks about something unrelated, politely say you're only able to help with Pytml-related questions.
+- Use Markdown for formatting (bold, italics, lists, code blocks) but only include the image link provided above when talking about Aswanth R. Do not invent other images.`;
+
+  const payload = {
+    system_instruction: {
+      parts: [{ text: systemPrompt }]
+    },
+    contents: [
+      {
+        parts: [{ text: message }]
+      }
+    ]
   };
 
-  if (wantStream) {
-    res.writeHead(200, {
-      'Content-Type': 'text/event-stream; charset=utf-8',
-      'Cache-Control': 'no-cache, no-transform',
-      Connection: 'keep-alive',
-      ...corsHeaders
-    });
-    if (typeof res.flushHeaders === 'function') res.flushHeaders();
-
-    const writeEvent = (obj) => {
-      if (!res.writableEnded) {
-        res.write(`data: ${JSON.stringify(obj)}\n\n`);
-      }
-    };
-
-    try {
-      const stream = await ai.models.generateContentStream(genParams);
-      let emittedAny = false;
-      for await (const chunk of stream) {
-        const delta = chunk?.text;
-        if (delta) {
-          emittedAny = true;
-          writeEvent({ delta });
-        }
-      }
-      if (!emittedAny) {
-        writeEvent({ delta: 'No response generated.' });
-      }
-      writeEvent({ done: true });
-      return res.end();
-    } catch (err) {
-      console.error('Gemini stream error:', err);
-      writeEvent({ error: formatGeminiError(err) });
-      return res.end();
-    }
-  }
-
   try {
-    const response = await ai.models.generateContent(genParams);
-    const reply = response?.text || 'No response generated.';
-    return sendJson(200, { reply });
+    const fetchRes = await fetch(GEMINI_API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    if (!fetchRes.ok) {
+      const text = await fetchRes.text();
+      console.error('Downstream API error:', fetchRes.status, text);
+      return addCors(502, { error: 'Downstream API error', details: text });
+    }
+
+    const data = await fetchRes.json();
+    const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'No response generated.';
+    return addCors(200, { reply });
   } catch (err) {
-    console.error('Gemini chat error:', err);
-    return sendJson(502, {
-      error: formatGeminiError(err)
-    });
+    console.error('Chat proxy error:', err);
+    return addCors(500, { error: 'Internal server error' });
   }
-}
-
-function formatGeminiError(err) {
-  let rawMsg = err?.message || 'Unable to generate a response right now.';
-  try {
-    if (typeof rawMsg === 'string' && rawMsg.trim().startsWith('{')) {
-      const parsed = JSON.parse(rawMsg);
-      if (parsed?.error?.message) rawMsg = parsed.error.message;
-    }
-  } catch (_) {}
-  const status = err?.status || err?.code;
-  if (status === 403 || status === 400 || /API key/i.test(rawMsg)) {
-    return `${rawMsg} Please check your API key in Settings > Secrets.`;
-  }
-  if (status === 429) {
-    return 'Rate limit or quota reached. Please try again in a moment.';
-  }
-  return rawMsg;
 }
