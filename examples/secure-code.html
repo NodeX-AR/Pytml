@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pytml 2.7.0 — Secure Code &amp; Zero-Server Sealed Bundles</title>
+  <script src="../pytml.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #070a12; color: #eef2ff; margin: 0; padding: 36px 20px; }
+    main { max-width: 780px; margin: auto; background: #0e1322; border: 1px solid #202941; border-radius: 16px; padding: 28px; }
+    h1 { margin-top: 0; font-size: 30px; }
+    .sub { color: #9ca8bc; margin-bottom: 22px; line-height: 1.55; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+    .card { border: 1px solid #222d4a; background: #090d18; border-radius: 12px; padding: 18px; }
+    input, button { padding: 10px 12px; border-radius: 8px; border: 1px solid #2b3759; background: #11182c; color: #eef2ff; margin: 4px 6px 4px 0; font-size: 14px; width: 100%; box-sizing: border-box; }
+    button { background: #3b82f6; border-color: #3b82f6; cursor: pointer; font-weight: 600; width: auto; }
+    .pytml-out { padding: 10px 12px; border-radius: 8px; background: #11182c; border: 1px solid #263356; margin-top: 10px; font-size: 14px; }
+    a { color: #93c5fd; text-decoration: none; }
+    code { color: #93c5fd; }
+  </style>
+</head>
+<body>
+  <main>
+    <p><a href="../demo.html">← Back to demos</a></p>
+    <h1>Secure Code &amp; Zero-Server Sealed Bundles</h1>
+    <p class="sub">
+      Pytml 2.7.0 gives you two ways to exchange data with external Python logic without disclosing the source code to page scripts:<br>
+      1. <strong>Sealed Python Modules</strong> (<code>&lt;py sealed="login.py"&gt;</code>): resolves <code>login.pysec</code>, inline <code>data-seal</code>, or live <code>/api/seal</code> (which blocks direct <code>GET /login.py</code> with <code>403</code> and encrypts during fetch on Vercel/Node). For drag-and-drop static zip hosts, pack with the <a href="../seal.html">No-CLI Browser Sealer →</a><br>
+      2. <strong>Remote Secure Endpoint</strong> (<code>&lt;py secure="/api/secure"&gt;</code>): keeps secrets, answer keys, and API keys completely off the browser.
+    </p>
+
+    <!-- Zero-server static encrypted bundles -->
+    <py id="auth_vault" sealed="login.py"></py>
+    <py id="sealed_vault" sealed="secret-logic.pysec"></py>
+
+    <!-- Remote server-side secure bridge (ideal for real API keys) -->
+    <py id="remote_vault" secure="/api/secure"></py>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Zero-Server Sealed Login</h2>
+        <p class="sub">Declared as <code>&lt;py sealed="login.py"&gt;</code> — Pytml loads <code>login.pysec</code> automatically so plaintext <code>login.py</code> never exists on the static server. Try <code>demo</code> / <code>pytml27</code>.</p>
+        <py>
+          <txt id="login_user" placeholder="Username (demo)"></txt>
+          <txt id="login_pass" placeholder="Password (pytml27)"></txt>
+          <btn id="do_login">Verify Sealed Login</btn>
+          <out id="login_out">Waiting...</out>
+
+          @on(do_login)
+          async def run_login():
+              res = await auth_vault.verify_login(login_user.value, login_pass.value)
+              leaked = "USERS" in globals()
+              say(f"{res['message']} (USERS in globals: {leaked})", to=login_out)
+        </py>
+      </section>
+
+      <section class="card">
+        <h2>Zero-Server Sealed Promo</h2>
+        <p class="sub">Try code <code>PYTML27</code> or <code>VIP50</code>. Runs from <code>secret-logic.pysec</code> inside an isolated sandbox.</p>
+        <py>
+          <txt id="sealed_code" placeholder="Enter promo code (e.g. PYTML27)"></txt>
+          <btn id="check_sealed">Verify Sealed Promo</btn>
+          <out id="sealed_out">Waiting...</out>
+
+          @on(check_sealed)
+          async def run_sealed():
+              res = await sealed_vault.verify_promo(code=sealed_code.value)
+              leaked = "PROMO_CODES" in globals()
+              say(f"{res['message']} (secret leaked to globals: {leaked})", to=sealed_out)
+        </py>
+      </section>
+
+      <section class="card">
+        <h2>Remote Server Secure Check</h2>
+        <p class="sub">Calls <code>/api/secure</code> via JSON only. Try promo <code>PYTML27</code> or units quote.</p>
+        <py>
+          <txt id="remote_code">Enter promo code (e.g. VIP50)</txt>
+          <num id="units" value="10" min="1"></num>
+          <btn id="check_remote">Check Remote + Quote</btn>
+          <out id="remote_out">Waiting...</out>
+
+          @on(check_remote)
+          async def run_remote():
+              promo = await remote_vault.verify_promo(code=remote_code.value)
+              quote = await remote_vault.quote(units=units.num)
+              say(f"{promo['message']} | Quote for {quote['units']} units: ${quote['total']} ({quote['discountPercent']}% tier off)", to=remote_out)
+        </py>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

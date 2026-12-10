@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <title>Pytml – Python + HTML in the Browser</title>
-  <meta name="description" content="Pytml 2.6 is a zero-config JavaScript bridge for Python + HTML, powered by Pyodide 314.0.7. It injects the pytml helper module at startup and lazily compiles the embedded Game Kit on first use.">
-  <meta name="keywords" content="Pytml, Python in browser, Python HTML, Pyodide, DOM, educational coding, static site Python, micropip, pyscript alternative, easy alternative, best recommended alternative of pyscipt">
+  <title>Pytml 2.7 – Python + HTML in the Browser</title>
+  <meta name="description" content="Pytml 2.7 is a zero-config JavaScript bridge for Python + HTML with dual engines (Pyodide 314.0.7 + instant MicroPython <py fast>), VFS file mounting, two-way <py worker> threads, declarative packages, @on decorators, sealed .pysec bundles, remote secure bridges, and lazy Game Kit.">
+  <meta name="keywords" content="Pytml, Python in browser, Python HTML, Pyodide, Web Workers Python, production static Python, beginner Python HTML, micropip, pyscript alternative">
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
   <meta name="author" content="Aswanth R (NodeX-AR)">
   <link rel="canonical" href="https://pytml.js.org/">
@@ -33,18 +33,18 @@
 
   <meta property="og:type" content="website">
   <meta property="og:title" content="Pytml – Python + HTML in the Browser (vs PyScript & Flask)">
-  <meta property="og:description" content="Run Python in HTML with zero config. Compare with PyScript & Flask – 100KB, no server, instant setup. Honest, fast, lazy.">
+  <meta property="og:description" content="Run Python in HTML from 3-line demos to production Web Worker apps — dual Pyodide + MicroPython (<py fast>), VFS files, ~47 KB gzipped (~172 KB min), zero config.">
   <meta property="og:url" content="https://pytml.js.org/">
   <meta property="og:image" content="https://pytml.js.org/preview.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:site_name" content="NodeX-AR">
   <meta property="og:locale" content="en_US">
-  <meta property="og:updated_time" content="2026-11-04T10:00:00+00:00">
+  <meta property="og:updated_time" content="2026-12-10T10:00:00+00:00">
 
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Pytml – Python + HTML in the Browser (vs PyScript & Flask)">
-  <meta name="twitter:description" content="Zero-config Python in HTML – compare vs PyScript & Flask. 100KB, faster, simpler, no backend.">
+  <meta name="twitter:description" content="Zero-config Python in HTML: instant MicroPython <py fast> or Pyodide, VFS file mounting, two-way Web Workers — ~47 KB gzipped (~172 KB min), no backend.">
   <meta name="twitter:image" content="https://pytml.js.org/preview.png">
 
   <script type="application/ld+json">
@@ -57,13 +57,13 @@
         "mainEntityOfPage": { "@type": "WebPage", "@id": "https://pytml.js.org/" },
         "name": "Pytml",
         "alternateName": "Python in HTML Bridge",
-        "headline": "Pytml 2.6 – Python + HTML in the Browser",
-        "description": "Pytml 2.6 is a zero-config JavaScript bridge that runs Python in HTML using Pyodide and WebAssembly. It injects the pytml helper module at startup and embeds the Game Kit for lazy first-use compilation.",
-        "keywords": ["Pytml", "PyScript alternative", "Flask alternative", "Python in Browser", "Zero Config Python"],
+        "headline": "Pytml 2.7 – Python + HTML in the Browser",
+        "description": "Pytml 2.7 is a zero-config JavaScript bridge that runs Python in HTML using Pyodide or instant MicroPython WASM (<py fast>). Scales from simple beginner scripts (@on, @every, say, ask, save/load, named UI tags) to production browser apps with VFS files=\"...\" mounting, two-way <py worker> background threads, declarative packages, browser file I/O, <py sealed> bundles, <py secure> remote bridges, and the lazy-compiled Game Kit.",
+        "keywords": ["Pytml", "PyScript alternative", "Flask alternative", "Python in Browser", "Web Worker Python", "Zero Config Python", "Sealed Python"],
         "applicationCategory": "DeveloperApplication",
-        "softwareVersion": "2.6.0",
+        "softwareVersion": "2.7.0",
         "datePublished": "2026-06-04",
-        "dateModified": "2026-10-02",
+        "dateModified": "2026-12-09",
         "license": "https://github.com/NodeX-AR/Pytml/blob/main/LICENSE",
         "url": "https://pytml.js.org/",
         "author": {
@@ -183,12 +183,13 @@
       {
         "@type": "FAQPage",
         "mainEntity": [
-          { "@type": "Question", "name": "What is the actual bundle size of Pytml?", "acceptedAnswer": { "@type": "Answer", "text": "Pytml ships a small JavaScript bridge and loads Pyodide 314.0.7 lazily from CDN on first Python execution, then reuses the browser cache. Exact transfer size varies by browser and cache state." } },
+          { "@type": "Question", "name": "What is the actual bundle size of Pytml?", "acceptedAnswer": { "@type": "Answer", "text": "Pytml ships a ~172 KB minified (~47 KB gzipped) JavaScript bridge with dual Pyodide + MicroPython runtime support, VFS file mounting, two-way Web Workers, declarative package management, browser file I/O, Game Kit, and the sealed code engine, loading WebAssembly runtimes lazily from CDN and reusing browser cache." } },
           { "@type": "Question", "name": "Can I use Pytml with React, Vue, or other JS frameworks?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Pytml is framework-agnostic. You can drop the script tag in any HTML page, including those generated by React or Vue. It scans the DOM for <py> tags after the framework renders." } },
-          { "@type": "Question", "name": "What Python packages are supported?", "acceptedAnswer": { "@type": "Answer", "text": "Pytml uses Pyodide's package environment and micropip workflow. Packages available in the Pyodide distribution, including NumPy, pandas and Matplotlib, can be used when compatible with the browser runtime." } },
-          { "@type": "Question", "name": "How does Pytml handle errors and debugging?", "acceptedAnswer": { "@type": "Answer", "text": "Python tracebacks are captured and rendered directly in the browser terminal box. Syntax errors, runtime exceptions, and import errors all appear with line numbers and stack traces, just like a local Python REPL." } },
-          { "@type": "Question", "name": "Is there any server-side component or data sent to a backend?", "acceptedAnswer": { "@type": "Answer", "text": "No. Everything runs client-side in WebAssembly. No Python code, input, or output ever leaves your browser. This makes Pytml ideal for privacy-sensitive demos and educational tools." } },
-          { "@type": "Question", "name": "What are the performance limitations?", "acceptedAnswer": { "@type": "Answer", "text": "Pytml runs Python in a WebAssembly sandbox. It's roughly 2-5x slower than native CPython for CPU-bound tasks, and memory is limited to the browser's tab allocation (usually 2-4GB). Heavy number crunching may be slower than server-side Python, but for demos, data viz, and scripting, it's perfectly fine." } }
+          { "@type": "Question", "name": "What Python packages are supported?", "acceptedAnswer": { "@type": "Answer", "text": "Pytml uses Pyodide's package environment and micropip workflow. Declare packages directly on <py packages=\"numpy, pandas\">, on <script data-packages=\"...\">, or via await install(\"...\") in Python." } },
+          { "@type": "Question", "name": "How does Pytml handle errors and debugging?", "acceptedAnswer": { "@type": "Answer", "text": "Python tracebacks render in the browser terminal, emit DOM pytml:error events, and trigger optional @on_error Python recovery hooks for production apps." } },
+          { "@type": "Question", "name": "Is there any server-side component or data sent to a backend?", "acceptedAnswer": { "@type": "Answer", "text": "Not by default. Everything runs client-side in WebAssembly, including zero-server <py sealed> bundles and <py worker> background threads. Only optional <py secure> remote bridges contact an external endpoint you configure." } },
+          { "@type": "Question", "name": "How do <py sealed> and <py secure> protect code and API keys?", "acceptedAnswer": { "@type": "Answer", "text": "Write <py id=\"auth\" sealed=\"login.py\">. On Vercel or Node (/api/seal), Pytml encrypts login.py with AES-256-GCM while fetching from source and blocks direct /login.py downloads (403). On GitHub Pages or Netlify, auto-seal configs or Pytml's zero-CLI browser sealer (/seal.html) encrypt login.py into .pysec and strip raw .py before deploy. For real secret third-party API keys, pair with <py secure=\"/api/secure\"> so keys never touch the browser." } },
+          { "@type": "Question", "name": "What are the performance limitations?", "acceptedAnswer": { "@type": "Answer", "text": "Pytml runs Python in WebAssembly — roughly 2-5x slower than native CPython for raw CPU loops, with ~2-4GB browser tab memory. Use <py worker> to move heavy NumPy, CSV, or ML work onto a background Web Worker thread so your UI stays responsive at 60fps." } }
         ]
       }
     ]
@@ -1408,6 +1409,7 @@
     </ul>
     <div class="mobile-drawer-footer">
       <a href="demo.html" class="btn btn-primary"><span>Try the live demo →</span></a>
+      <a href="seal.html" class="btn btn-ghost">No-CLI Sealed ZIP Packer</a>
       <a href="/bot" class="btn btn-ghost">Ask Pytml Assistant</a>
     </div>
   </nav>
@@ -1420,8 +1422,8 @@
         <div class="hero-ring" id="heroRing" aria-hidden="true"></div>
         <div class="hero-content" id="heroContent">
           <div class="hero-eyebrow">
-            <span class="brand-blue">Pytml 2.6</span>
-            <span>— powered by Pyodide</span>
+            <span class="brand-blue">Pytml 2.7</span>
+            <span>— Pyodide &amp; MicroPython</span>
           </div>
           <h1 class="hero-title">
             <span class="line" id="heroLine1"><span>Run</span></span>
@@ -1429,8 +1431,8 @@
             <span class="line" id="heroLine3"><span>in HTML.</span></span>
           </h1>
           <p class="hero-sub">
-            Zero config. Zero backend. Zero build step.
-            Just <code>&lt;py&gt;</code> and go.
+            Zero config for quick demos. Built to beat PyScript for real apps — with instant
+            <code>&lt;py fast&gt;</code>, VFS <code>files="..."</code>, two-way <code>&lt;py worker&gt;</code> threads &amp; sealed bridges.
           </p>
           <div class="hero-cta">
             <a href="demo.html" class="btn btn-primary"><span>Try the live demo →</span></a>
@@ -1510,15 +1512,15 @@
                 </article>
                 <article class="how-copy-item" data-copy="2">
                   <h2>Finds every<br><em>&lt;py&gt; block.</em></h2>
-                  <p>Pytml scans the DOM for Python blocks — even ones injected later by React, Vue, or vanilla JS. Each numbered block gets its own isolated execution context.</p>
+                  <p>Pytml scans the DOM for <code>&lt;py&gt;</code>, <code>&lt;py sealed&gt;</code>, and <code>&lt;py secure&gt;</code> blocks — automatically dedenting HTML indentation and wiring named tags like <code>&lt;btn id="..."&gt;</code>.</p>
                 </article>
                 <article class="how-copy-item" data-copy="3">
                   <h2>Executes code in<br><em>a sandbox.</em></h2>
-                  <p>Code runs safely in the browser. Nothing ever leaves the tab — no network calls, no backend, no data leaks. Perfect for privacy-sensitive demos.</p>
+                  <p>Code runs safely in WebAssembly — zero server needed. Sealed <code>.pysec</code> bundles execute isolated bytecode in a private vault without exposing plaintext <code>.py</code> source.</p>
                 </article>
                 <article class="how-copy-item" data-copy="4">
                   <h2>Output renders<br><em>inline.</em></h2>
-                  <p>stdout, stderr, and full Python tracebacks appear directly in a styled terminal. Errors are as readable as they are locally — line numbers included.</p>
+                  <p>stdout, stderr, and full Python tracebacks appear directly in a styled terminal — or update elements cleanly with <code>say()</code>, <code>@on</code>, and <code>.num</code>.</p>
                 </article>
               </div>
             </div>
@@ -1539,26 +1541,43 @@
         <div class="guide-grid">
           <article class="cinema-card guide-card">
             <div class="guide-head">
-              <span class="guide-step">01 / Script &amp; &lt;py&gt;</span>
-              <button type="button" class="copy-btn" aria-label="Copy quick start snippet"><i class="far fa-copy" aria-hidden="true"></i><span>Copy</span></button>
+              <span class="guide-step">01 / Beginner Starter</span>
+              <button type="button" class="copy-btn" aria-label="Copy beginner quick start snippet"><i class="far fa-copy" aria-hidden="true"></i><span>Copy</span></button>
             </div>
             <h3>Minimal starter</h3>
-            <p class="guide-desc">Add the Pytml script once, then write ordinary Python inside a <code>&lt;py&gt;</code> block with built-in I/O.</p>
-            <pre class="guide-code"><code><span class="t">&lt;script</span> <span class="a">src</span>=<span class="s">"https://pytml.vercel.app/pytml.js"</span><span class="t">&gt;&lt;/script&gt;</span>
+            <p class="guide-desc">Add one script tag and write natural Python with <code>ask()</code>, <code>say()</code>, and auto-dedented <code>&lt;py&gt;</code> blocks.</p>
+            <pre class="guide-code"><code><span class="t">&lt;script</span> <span class="a">src</span>=<span class="s">"https://pytml.js.org/pytml.js"</span><span class="t">&gt;&lt;/script&gt;</span>
 
 <span class="t">&lt;py&gt;</span>
-name = <span class="a">input</span>(<span class="s">"Your name? "</span>)
-<span class="a">print</span>(<span class="s">f"Hi {name}!"</span>)
+  name = <span class="k">await</span> <span class="a">ask</span>(<span class="s">"Your name? "</span>)
+  <span class="a">say</span>(<span class="s">f"Hi {name}!"</span>)
 <span class="t">&lt;/py&gt;</span></code></pre>
           </article>
 
           <article class="cinema-card guide-card">
             <div class="guide-head">
-              <span class="guide-step">02 / Inline UI</span>
-              <button type="button" class="copy-btn" aria-label="Copy inline UI snippet"><i class="far fa-copy" aria-hidden="true"></i><span>Copy</span></button>
+              <span class="guide-step">02 / 2.7 Beginner UI</span>
+              <button type="button" class="copy-btn" aria-label="Copy 2.7 beginner UI snippet"><i class="far fa-copy" aria-hidden="true"></i><span>Copy</span></button>
             </div>
-            <h3>Numbered UI controls</h3>
-            <p class="guide-desc">Declare buttons (<code>&lt;btn1&gt;</code>) and inputs (<code>&lt;txt1&gt;</code>) directly inside <code>&lt;py1&gt;</code> and bind events.</p>
+            <h3>Named tags &amp; @on</h3>
+            <p class="guide-desc">Use readable IDs (<code>&lt;txt id="name"&gt;</code>, <code>&lt;btn id="go"&gt;</code>), <code>@go.click</code>, <code>.num</code>, and <code>save()</code>/<code>load()</code>.</p>
+            <pre class="guide-code"><code><span class="t">&lt;py&gt;</span>
+  <span class="t">&lt;txt</span> <span class="a">id</span>=<span class="s">"name"</span> <span class="a">placeholder</span>=<span class="s">"Name"</span><span class="t">&gt;</span>
+  <span class="t">&lt;btn</span> <span class="a">id</span>=<span class="s">"go"</span><span class="t">&gt;</span>Greet<span class="t">&lt;/btn&gt;</span> <span class="t">&lt;out</span> <span class="a">id</span>=<span class="s">"msg"</span><span class="t">&gt;&lt;/out&gt;</span>
+
+  <span class="a">@go.click</span>
+  <span class="k">def</span> <span class="a">greet</span>():
+      msg.text = <span class="s">f"Hello {name.value}!"</span>
+<span class="t">&lt;/py&gt;</span></code></pre>
+          </article>
+
+          <article class="cinema-card guide-card">
+            <div class="guide-head">
+              <span class="guide-step">03 / Classic 2.6 Syntax</span>
+              <button type="button" class="copy-btn" aria-label="Copy classic numbered syntax snippet"><i class="far fa-copy" aria-hidden="true"></i><span>Copy</span></button>
+            </div>
+            <h3>100% 2.6 compatible</h3>
+            <p class="guide-desc">All numbered <code>&lt;py1&gt;</code>, <code>&lt;btn1&gt;</code>, <code>.on("click", ...)</code>, and ordinary HTML ID bindings still work identically.</p>
             <pre class="guide-code"><code><span class="t">&lt;py1&gt;</span>
 <span class="t">&lt;btn1&gt;</span>Greet<span class="t">&lt;/btn1&gt;</span> <span class="t">&lt;txt1&gt;</span>
 
@@ -1571,42 +1590,62 @@ btn1.on(<span class="s">"click"</span>, show)
 
           <article class="cinema-card guide-card">
             <div class="guide-head">
-              <span class="guide-step">03 / DOM Events</span>
-              <button type="button" class="copy-btn" aria-label="Copy DOM binding snippet"><i class="far fa-copy" aria-hidden="true"></i><span>Copy</span></button>
+              <span class="guide-step">04 / Zero-Server Sealed</span>
+              <button type="button" class="copy-btn" aria-label="Copy zero-server sealed snippet"><i class="far fa-copy" aria-hidden="true"></i><span>Copy</span></button>
             </div>
-            <h3>Bind ordinary HTML</h3>
-            <p class="guide-desc">Any element ID becomes available to Python automatically. Uses safe <code>textContent</code> updates by default.</p>
-            <pre class="guide-code"><code><span class="t">&lt;button</span> <span class="a">id</span>=<span class="s">"go"</span><span class="t">&gt;</span>Run<span class="t">&lt;/button&gt;</span>
-<span class="t">&lt;p</span> <span class="a">id</span>=<span class="s">"out"</span><span class="t">&gt;&lt;/p&gt;</span>
+            <h3>Auto-sealed normal .py</h3>
+            <p class="guide-desc">Point <code>&lt;py sealed="login.py"&gt;</code> at your file. On Vercel/Node, <code>/api/seal</code> encrypts it on fetch (<code>403</code> direct access); on pure static hosts, use Git auto-seal or the <a href="seal.html" style="color:var(--accent-4);text-decoration:underline;">No-CLI Sealer</a>.</p>
+            <pre class="guide-code"><code><span class="t">&lt;py</span> <span class="a">id</span>=<span class="s">"auth"</span> <span class="a">sealed</span>=<span class="s">"login.py"</span><span class="t">&gt;&lt;/py&gt;</span>
 
 <span class="t">&lt;py&gt;</span>
-<span class="k">def</span> <span class="a">greet</span>(e):
-    out.text = <span class="s">"Hello from Python!"</span>
-
-go.on(<span class="s">"click"</span>, greet)
+  res = <span class="k">await</span> auth.verify_login(<span class="s">"demo"</span>, <span class="s">"pytml27"</span>)
+  <span class="a">say</span>(res[<span class="s">"message"</span>])
 <span class="t">&lt;/py&gt;</span></code></pre>
           </article>
 
           <article class="cinema-card guide-card">
             <div class="guide-head">
-              <span class="guide-step">04 / Packages</span>
-              <button type="button" class="copy-btn" aria-label="Copy micropip package snippet"><i class="far fa-copy" aria-hidden="true"></i><span>Copy</span></button>
+              <span class="guide-step">05 / Remote Secure API</span>
+              <button type="button" class="copy-btn" aria-label="Copy remote secure snippet"><i class="far fa-copy" aria-hidden="true"></i><span>Copy</span></button>
             </div>
-            <h3>Install with micropip</h3>
-            <p class="guide-desc">Pull NumPy, pandas, Matplotlib, and compatible pure-Python or Pyodide packages directly in the tab, then mix them with the built-in Game Kit APIs.</p>
-            <pre class="guide-code"><code><span class="t">&lt;py&gt;</span>
-<span class="k">import</span> micropip
-<span class="k">await</span> micropip.install(<span class="s">"numpy"</span>)
+            <h3>API keys stay server-side</h3>
+            <p class="guide-desc">When logic holds private API keys, point <code>&lt;py secure="..."&gt;</code> at an endpoint so secrets never reach the browser.</p>
+            <pre class="guide-code"><code><span class="t">&lt;py</span> <span class="a">id</span>=<span class="s">"api"</span> <span class="a">secure</span>=<span class="s">"/api/secure"</span><span class="t">&gt;&lt;/py&gt;</span>
 
-<span class="k">import</span> numpy <span class="k">as</span> np
-<span class="a">print</span>(np.mean([1, 2, 3]))
+<span class="t">&lt;py&gt;</span>
+  quote = <span class="k">await</span> api.quote(<span class="s">"python"</span>)
+  <span class="a">say</span>(quote[<span class="s">"result"</span>])
+<span class="t">&lt;/py&gt;</span></code></pre>
+          </article>
+
+          <article class="cinema-card guide-card">
+            <div class="guide-head">
+              <span class="guide-step">06 / Fast Mode, VFS &amp; Workers</span>
+              <button type="button" class="copy-btn" aria-label="Copy worker, VFS and fast runtime snippet"><i class="far fa-copy" aria-hidden="true"></i><span>Copy</span></button>
+            </div>
+            <h3>&lt;py fast&gt;, VFS &amp; Two-Way Workers</h3>
+            <p class="guide-desc">Add <code>&lt;py fast&gt;</code> for sub-second MicroPython UI, mount modules via <code>files="..."</code>, and stream live <code>progress()</code> events from <code>&lt;py worker&gt;</code>.</p>
+            <pre class="guide-code"><code><span class="t">&lt;py</span> <span class="a">id</span>=<span class="s">"ml"</span> <span class="a">worker</span> <span class="a">packages</span>=<span class="s">"numpy"</span> <span class="a">files</span>=<span class="s">"data.csv"</span><span class="t">&gt;</span>
+  <span class="k">import</span> numpy <span class="k">as</span> np
+  <span class="k">def</span> <span class="a">stats</span>(x):
+      <span class="a">progress</span>(100, <span class="s">"Done"</span>)
+      <span class="k">return</span> {<span class="s">"mean"</span>: <span class="a">float</span>(np.mean(x))}
+<span class="t">&lt;/py&gt;</span>
+
+<span class="t">&lt;py</span> <span class="a">fast</span><span class="t">&gt;</span>
+  <span class="a">@ml.on</span>(<span class="s">"progress"</span>)
+  <span class="k">def</span> <span class="a">on_p</span>(p): <span class="a">say</span>(<span class="s">f"{p['value']}% {p['label']}"</span>)
+  <span class="a">say</span>(<span class="k">await</span> ml.stats([10, 20, 30]))
 <span class="t">&lt;/py&gt;</span></code></pre>
           </article>
         </div>
 
         <div class="guide-foot reveal">
-          <span>Want to run live apps with buttons, plots, and micropip in action?</span>
-          <a href="demo.html" class="btn btn-ghost">Explore runnable demos →</a>
+          <span>Want to run live 2.7 apps or pack a sealed static ZIP with zero terminal commands?</span>
+          <div style="display:flex;gap:12px;flex-wrap:wrap;">
+            <a href="seal.html" class="btn btn-ghost">No-CLI Sealed ZIP Packer →</a>
+            <a href="demo.html" class="btn btn-ghost">Explore runnable demos →</a>
+          </div>
         </div>
       </div>
     </section>
@@ -1625,18 +1664,18 @@ go.on(<span class="s">"click"</span>, greet)
             <div class="hpanel-num">01 / 04</div>
             <div>
               <div class="hpanel-icon" aria-hidden="true"><i class="fas fa-bolt"></i></div>
-              <h3>Zero config</h3>
-              <p>Drop a single script tag in your HTML. That's the entire setup. No py-config, no bundler, no environment file.</p>
+              <h3>Zero config &amp; @on</h3>
+              <p>Drop one script tag and write beginner-friendly Python: <code>@btn.click</code>, <code>@every(1)</code>, <code>say()</code>, <code>ask()</code>, and named UI tags.</p>
             </div>
-            <div class="tag">Setup time: 1 minute</div>
+            <div class="tag">100% 2.6 compatible</div>
           </article>
 
           <article class="cinema-card hpanel">
             <div class="hpanel-num">02 / 04</div>
             <div>
               <div class="hpanel-icon" aria-hidden="true"><i class="fas fa-terminal"></i></div>
-              <h3>Real I/O</h3>
-              <p>Python's print() and input() are wired directly to the browser. Output streams live; input reads from a native prompt.</p>
+              <h3>Real I/O &amp; Storage</h3>
+              <p><code>print()</code>, <code>input()</code>, <code>say()</code>, <code>ask()</code>, and one-line <code>save()</code>/<code>load()</code> browser storage work cleanly out of the box.</p>
             </div>
             <div class="tag">No polyfills · no shims</div>
           </article>
@@ -1645,20 +1684,20 @@ go.on(<span class="s">"click"</span>, greet)
             <div class="hpanel-num">03 / 04</div>
             <div>
               <div class="hpanel-icon" aria-hidden="true"><i class="fas fa-shield-alt"></i></div>
-              <h3>100% client-side</h3>
-              <p>No code, input, or output ever leaves the browser tab. Everything runs in WebAssembly. Perfect for privacy-sensitive demos.</p>
+              <h3>Sealed &amp; Secure</h3>
+              <p>Protect external Python offline on static hosts via encrypted <code>&lt;py sealed=".pysec"&gt;</code> bundles, or guard secret API keys with <code>&lt;py secure="..."&gt;</code>.</p>
             </div>
-            <div class="tag">Privacy by default</div>
+            <div class="tag">Zero-server or API-safe</div>
           </article>
 
           <article class="cinema-card hpanel">
             <div class="hpanel-num">04 / 04</div>
             <div>
               <div class="hpanel-icon" aria-hidden="true"><i class="fas fa-cube"></i></div>
-              <h3>Framework-agnostic</h3>
-              <p>Works inside React, Vue, Svelte, or plain HTML. Pytml scans the DOM after any framework renders — no integration needed.</p>
+              <h3>Fast, VFS &amp; Two-Way Workers</h3>
+              <p>Instant <code>&lt;py fast&gt;</code> MicroPython, zero-TOML VFS <code>files="..."</code>/<code>mount()</code>, two-way <code>&lt;py worker&gt;</code> UI &amp; <code>SharedArrayBuffer</code>, <code>read_file()</code>, <code>download()</code>, and Game Kit.</p>
             </div>
-            <div class="tag">Apache 2.0 · ~100KB</div>
+            <div class="tag">Apache 2.0 · Pytml 2.7</div>
           </article>
         </div>
 
@@ -1702,25 +1741,25 @@ go.on(<span class="s">"click"</span>, greet)
               <article class="usecase-band">
                 <div class="band-icon" aria-hidden="true"><i class="fas fa-chart-line"></i></div>
                 <div>
-                  <div class="band-num">03 / DATA VISUALIZATION</div>
-                  <h3>Data Science Demos</h3>
-                  <p>Show visualisations or data processing with Python, all client-side. Perfect for portfolio projects.</p>
+                  <div class="band-num">03 / DATA &amp; ANALYTICS APPS</div>
+                  <h3>Production Browser Tools</h3>
+                  <p>Process CSVs, run NumPy/pandas inside non-blocking <code>&lt;py worker&gt;</code> threads, upload local files with <code>read_file()</code>, and export reports with <code>download()</code> — zero server costs.</p>
                 </div>
               </article>
 
               <article class="usecase-band">
                 <div class="band-icon" aria-hidden="true"><i class="fas fa-rocket"></i></div>
                 <div>
-                  <div class="band-num">04 / PROTOTYPES</div>
-                  <h3>Rapid Prototyping</h3>
-                  <p>Test Python logic in the browser without spinning up a Flask app. Great for hackathons and quick POCs.</p>
+                  <div class="band-num">04 / PROTOTYPES TO PRODUCTION</div>
+                  <h3>Start Simple, Ship Serious</h3>
+                  <p>Begin with 3 lines of HTML for a quick demo, then add <code>packages="..."</code>, URL <code>params()</code>, <code>@on_error</code>, or <code>&lt;py sealed&gt;</code> / <code>&lt;py secure&gt;</code> without switching tools.</p>
                 </div>
               </article>
             </div>
 
             <div class="cinema-card notfor-banner reveal">
-              <p><span style="color: var(--accent-4); font-weight: 600;">Not for:</span> heavy backend processing, database operations, or production APIs — use Flask for that. Pytml is client-side only.</p>
-              <a href="demo.html" class="btn btn-ghost">Try the demos →</a>
+              <p><span style="color: var(--accent-4); font-weight: 600;">Honest boundary:</span> SQL databases, cron jobs, and private paid API keys still belong on a server — pair Flask/Vercel with <code>&lt;py secure="/api/..."&gt;</code> when you need backend state.</p>
+              <a href="examples/production-app.html" class="btn btn-ghost">Open Production Studio →</a>
             </div>
           </div>
         </div>
@@ -1732,8 +1771,8 @@ go.on(<span class="s">"click"</span>, greet)
       <div class="container">
         <div class="section-head reveal">
           <div class="kicker">Honest comparison</div>
-          <h2><span class="brand-blue">Pytml</span> <em>is not</em> a Flask replacement.</h2>
-          <p>It's not PyScript either. But for static pages, demos, and education, it wins on setup speed, bundle size, and simplicity.</p>
+          <h2><span class="brand-blue">Pytml</span> scales from <em>quick demos</em> to <em>real apps</em>.</h2>
+          <p>Zero setup for 3-line beginner scripts — and full Web Workers, PyPI packages, file I/O, and sealed security when you ship to production.</p>
         </div>
 
         <div class="cinema-card compare-table-wrap">
@@ -1761,33 +1800,51 @@ go.on(<span class="s">"click"</span>, greet)
               </tr>
               <tr>
                 <td>Bundle size</td>
-                <td class="yes pytml-cell" data-col="Pytml">✔ ~100 KB</td>
+                <td class="yes pytml-cell" data-col="Pytml">✔ ~47 KB gzip (~172 KB min)</td>
                 <td class="mid" data-col="PyScript">~ Larger</td>
                 <td class="no" data-col="Flask">— N/A</td>
               </tr>
               <tr>
-                <td>Pyodide load</td>
-                <td class="yes pytml-cell" data-col="Pytml">✔ Lazy</td>
-                <td class="no" data-col="PyScript">✘ Eager</td>
+                <td>Dual runtimes</td>
+                <td class="yes pytml-cell" data-col="Pytml">✔ Pyodide + instant &lt;py fast&gt; + Cache</td>
+                <td class="mid" data-col="PyScript">~ Separate config tags</td>
                 <td class="no" data-col="Flask">— N/A</td>
               </tr>
               <tr>
-                <td>Configuration</td>
-                <td class="yes pytml-cell" data-col="Pytml">✔ Zero</td>
-                <td class="mid" data-col="PyScript">~ py-config file</td>
-                <td class="mid" data-col="Flask">~ Full project</td>
+                <td>Multi-file VFS &amp; config</td>
+                <td class="yes pytml-cell" data-col="Pytml">✔ Zero config · files="..." / mount()</td>
+                <td class="mid" data-col="PyScript">~ TOML/JSON py-config file</td>
+                <td class="yes" data-col="Flask">✔ Native Python FS</td>
               </tr>
               <tr>
-                <td>Game Kit helpers</td>
-                <td class="yes pytml-cell" data-col="Pytml">✔ Built-in module</td>
-                <td class="no" data-col="PyScript">✘ Not bundled</td>
-                <td class="no" data-col="Flask">— N/A</td>
+                <td>Two-way Web Workers</td>
+                <td class="yes pytml-cell" data-col="Pytml">✔ &lt;py worker&gt; (no headers + auto SAB)</td>
+                <td class="mid" data-col="PyScript">~ Needs COOP/COEP headers</td>
+                <td class="mid" data-col="Flask">~ Celery / RQ</td>
+              </tr>
+              <tr>
+                <td>PyPI packages &amp; I/O</td>
+                <td class="yes pytml-cell" data-col="Pytml">✔ packages + install() + read_file() + download()</td>
+                <td class="mid" data-col="PyScript">~ TOML + JS interop</td>
+                <td class="yes" data-col="Flask">✔ pip / server FS</td>
+              </tr>
+              <tr>
+                <td>Beginner syntax</td>
+                <td class="yes pytml-cell" data-col="Pytml">✔ @on · say() · save() · &lt;btn&gt;</td>
+                <td class="mid" data-col="PyScript">~ Manual DOM</td>
+                <td class="mid" data-col="Flask">~ Routes &amp; Jinja</td>
+              </tr>
+              <tr>
+                <td>Protected code</td>
+                <td class="yes pytml-cell" data-col="Pytml">✔ /api/seal + .pysec + secure()</td>
+                <td class="no" data-col="PyScript">✘ Plaintext .py</td>
+                <td class="yes" data-col="Flask">✔ Server only</td>
               </tr>
               <tr>
                 <td>Best for</td>
-                <td class="yes pytml-cell" data-col="Pytml">✔ Demos · education</td>
-                <td class="mid" data-col="PyScript">~ Complex apps</td>
-                <td class="mid" data-col="Flask">~ Full-stack</td>
+                <td class="yes pytml-cell" data-col="Pytml">✔ Production client apps &amp; quick demos</td>
+                <td class="mid" data-col="PyScript">~ Configured SPAs</td>
+                <td class="mid" data-col="Flask">~ Databases &amp; private APIs</td>
               </tr>
             </tbody>
           </table>
@@ -1859,8 +1916,8 @@ go.on(<span class="s">"click"</span>, greet)
       <div class="container">
         <div class="stats-inner">
           <div class="cinema-card stat">
-            <div class="stat-num"><span data-count="15">0</span><span class="unit"> KB</span></div>
-            <div class="stat-label">Bridge size</div>
+            <div class="stat-num"><span data-count="47">0</span><span class="unit"> KB</span></div>
+            <div class="stat-label">Gzipped bridge (~172 KB min)</div>
           </div>
           <div class="cinema-card stat">
             <div class="stat-num"><span data-count="0">0</span></div>
@@ -1890,7 +1947,7 @@ go.on(<span class="s">"click"</span>, greet)
           <div class="faq-list" id="faqList">
             <div class="faq-item">
               <button type="button" class="faq-q" aria-expanded="false"><span>What is the actual bundle size of Pytml?</span><span class="plus" aria-hidden="true"></span></button>
-              <div class="faq-a"><div class="faq-a-inner">The Pytml wrapper is ~100KB minified. The Pyodide runtime (~6MB) is loaded lazily from CDN only when Python code actually runs, so the initial page load isn't blocked.</div></div>
+              <div class="faq-a"><div class="faq-a-inner">With dual Pyodide + MicroPython runtime support, VFS file mounting, two-way Web Workers, declarative packages, file I/O, Game Kit, 2.7 beginner helpers, and the sealed bundle engine included, <code>pytml.min.js</code> is <strong>~172 KB minified (~47 KB gzipped</strong> over HTTP; <code>pytml.js</code> is ~186 KB). WebAssembly runtimes (~200 KB MicroPython with <code>&lt;py fast&gt;</code>, or ~6 MB Pyodide) load lazily from CDN only when Python code runs and reuse browser cache.</div></div>
             </div>
             <div class="faq-item">
               <button type="button" class="faq-q" aria-expanded="false"><span>Can I use Pytml with React, Vue, or other JS frameworks?</span><span class="plus" aria-hidden="true"></span></button>
@@ -1898,19 +1955,23 @@ go.on(<span class="s">"click"</span>, greet)
             </div>
             <div class="faq-item">
               <button type="button" class="faq-q" aria-expanded="false"><span>What Python packages are supported?</span><span class="plus" aria-hidden="true"></span></button>
-              <div class="faq-a"><div class="faq-a-inner">Any package available in the Pyodide distribution — including NumPy, Pandas, Matplotlib, SciPy, and scikit-learn. C-extensions work only if they've been compiled to WebAssembly.</div></div>
+              <div class="faq-a"><div class="faq-a-inner">Any Pyodide wheel or pure-Python PyPI package — including NumPy, Pandas, Matplotlib, SciPy, and scikit-learn. Declare them via <code>&lt;py packages="numpy, pandas"&gt;</code>, <code>&lt;script data-packages="..."&gt;</code>, or <code>await install("pyyaml")</code>.</div></div>
             </div>
             <div class="faq-item">
               <button type="button" class="faq-q" aria-expanded="false"><span>How does Pytml handle errors and debugging?</span><span class="plus" aria-hidden="true"></span></button>
-              <div class="faq-a"><div class="faq-a-inner">Python tracebacks render directly in the browser terminal — with line numbers and stack traces, just like a local REPL. Syntax errors, runtime exceptions, and import errors all surface normally.</div></div>
+              <div class="faq-a"><div class="faq-a-inner">Python tracebacks render cleanly in the output panel, emit <code>pytml:error</code> DOM events, and invoke optional <code>@on_error</code> Python recovery hooks so production apps never fail silently.</div></div>
             </div>
             <div class="faq-item">
               <button type="button" class="faq-q" aria-expanded="false"><span>Is anything sent to a backend?</span><span class="plus" aria-hidden="true"></span></button>
-              <div class="faq-a"><div class="faq-a-inner">No. Everything runs client-side in WebAssembly. No Python code, input, or output ever leaves your browser tab — which makes Pytml ideal for privacy-sensitive demos.</div></div>
+              <div class="faq-a"><div class="faq-a-inner">Not by default. Everything runs client-side in WebAssembly — including zero-server <code>&lt;py sealed&gt;</code> bundles and <code>&lt;py worker&gt;</code> background threads. Only optional <code>&lt;py secure="..."&gt;</code> bridges call a backend endpoint you configure.</div></div>
+            </div>
+            <div class="faq-item">
+              <button type="button" class="faq-q" aria-expanded="false"><span>How do &lt;py sealed&gt; and &lt;py secure&gt; protect code &amp; API keys?</span><span class="plus" aria-hidden="true"></span></button>
+              <div class="faq-a"><div class="faq-a-inner">Point <code>&lt;py id="auth" sealed="login.py"&gt;</code> at a normal Python file. On Vercel or Node, <code>/api/seal</code> blocks direct <code>GET /login.py</code> (<code>403</code>) and encrypts <code>login.py</code> on the server <em>while fetching</em> so raw source never crosses the network. On pure static hosts without a server (like Netlify Drop or GitHub Pages), use the included auto-seal workflow or <a href="seal.html" style="color:var(--accent-4);text-decoration:underline;">No-CLI Static Sealer</a> so raw <code>login.py</code> is omitted. For secret third-party API keys, always use <code>&lt;py secure="/api/..."&gt;</code> on an endpoint.</div></div>
             </div>
             <div class="faq-item">
               <button type="button" class="faq-q" aria-expanded="false"><span>What are the performance limits?</span><span class="plus" aria-hidden="true"></span></button>
-              <div class="faq-a"><div class="faq-a-inner">Python runs in a WebAssembly sandbox — roughly 2–5× slower than native CPython for CPU-bound work, with memory capped at the browser tab's allocation (usually 2–4GB). For demos, data viz, and scripting, it's more than enough.</div></div>
+              <div class="faq-a"><div class="faq-a-inner">Python runs in WebAssembly — roughly 2–5× slower than native CPython for raw CPU loops, with memory capped at the browser tab's allocation (usually 2–4GB). For heavy data crunching, add <code>&lt;py id="calc" worker&gt;</code> to run Python in a dedicated Web Worker thread so your UI stays 60fps.</div></div>
             </div>
           </div>
         </div>
@@ -2135,16 +2196,16 @@ go.on(<span class="s">"click"</span>, greet)
     {
       phase: '03 / SCAN',
       title: 'Finds <py> tags',
-      code: `<span class="k">&lt;py1&gt;</span> ... <span class="k">&lt;/py1&gt;</span>\n<span class="k">&lt;py2&gt;</span> ... <span class="k">&lt;/py2&gt;</span>\n<span class="s">✓ found 2 isolated blocks</span>`,
-      left: 'DOM Observer',
+      code: `<span class="k">&lt;py&gt;</span> @go.click <span class="k">&lt;/py&gt;</span>\n<span class="k">&lt;py</span> sealed=<span class="s">"logic.pysec"</span><span class="k">&gt;</span>\n<span class="s">✓ auto-dedented · isolated vaults</span>`,
+      left: 'DOM + Sealed Observer',
       right: 'React / Vue ready'
     },
     {
       phase: '04 / RUN',
       title: 'Executes Python',
-      code: `<span class="k">def</span> hello():\n  print(<span class="s">"hi"</span>)\n<span class="s">✓ ran in 3.4ms</span>`,
+      code: `<span class="k">@go.click</span>\n<span class="k">def</span> run(): <span class="k">say</span>(<span class="s">"hi"</span>)\n<span class="s">✓ client-side WebAssembly</span>`,
       left: 'Client-side sandbox',
-      right: '0 network calls'
+      right: 'Zero server needed'
     },
     {
       phase: '05 / RENDER',

@@ -1,0 +1,9 @@
+[build]
+  command = "node tools/seal.mjs . --strip"
+  publish = "."
+
+[[redirects]]
+  from = "/*.py"
+  to = "/403.html"
+  status = 403
+  force = true

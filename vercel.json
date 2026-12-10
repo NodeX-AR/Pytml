@@ -1,9 +1,18 @@
 {
   "outputDirectory": ".",
+  "functions": {
+    "api/seal.mjs": {
+      "includeFiles": "{**/*.py,**/*.html}"
+    }
+  },
   "rewrites": [
     {
       "source": "/HOF",
       "destination": "/HOF.md"
+    },
+    {
+      "source": "/:path(.*\\.py)",
+      "destination": "/api/seal?src=/:path&direct=1"
     }
   ],
   "headers": [

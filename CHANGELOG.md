@@ -1,11 +1,23 @@
-# Pytml 2.6.0
+# Pytml 2.7.0
 
-- Keeps Pyodide `314.0.7` as the runtime.
-- Injects the `pytml` helper module at startup.
-- Embeds `pytml.game` (Game Kit) and compiles it lazily on first use.
-- Updates multilingual READMEs and the main website copy for the 2.6 release.
+- **Instant MicroPython Mode (`<py fast>`)**: Added dual-engine support pairing full Pyodide `314.0.7` with sub-second MicroPython WASM (`1.26.0`, cached in CacheStorage) via `<py fast>`, `runtime="micropython"`, `<script data-runtime="micropython">`, or `PytmlConfig.runtime`—even allowing `<py fast>` UI blocks alongside `<py worker packages="numpy">` Pyodide threads on the same page.
+- **Zero-TOML Multi-File VFS Mounting (`files="..."`, `mount()`)**: Mount helper `.py` modules, CSV datasets, JSON configs, and assets directly into Python's virtual filesystem using `<py files="helpers.py, data.csv">`, `mount="..."`, `<script data-files="...">`, or `await mount(...)` across Pyodide, MicroPython, and Web Workers.
+- **Two-Way Web Workers & Optional `SharedArrayBuffer` (`<py worker>`, `packages="..."`, File I/O)**: Run heavy NumPy/pandas/CSV computation off the UI thread with `<py id="engine" worker>`, stream live DOM updates (`ui.text`, `ui.html`, `ui.value`, `ui.css`, `ui.show`, `ui.hide`, `say(..., to=...)`, `download(...)`) and events (`progress(pct, label)`, `emit(name, data)` -> `@engine.on("progress")` / `pytml:worker-event`) with zero required COOP/COEP headers, read DOM values via `await ui.get(...)` or synchronous `ui.sync_get(...)` (backed by 64 KB `SharedArrayBuffer` + `Atomics` when `crossOriginIsolated`), declare dependencies cleanly on `<py packages="numpy, scikit-learn">` / `<script data-packages="...">` / `await install(...)`, import/export user files via `read_file()` and `download()`, read URL `params()`, copy with `copy_text()`, and catch app errors with `@on_error`.
+- **Simpler Beginner Syntax (100% backward compatible)**: Added `@on(el)` / `@el.click` / `@el.input` / `@el.submit` decorators (0-arg or 1-arg handlers), `@every(seconds)` / `@after(seconds)` timers, `say()`, `ask()`, `save()` / `load()` / `forget()`, `el.num`, `el.show()` / `el.hide()` / `el.toggle()`, `el.css()`, automatic `textwrap.dedent()` for indented `<py>` blocks, and named inline UI tags (`<btn id="...">`, `<txt id="...">`, `<num id="...">`, `<slider id="...">`, `<out id="...">`, `<box id="...">`) alongside all existing numbered `<btnN>` / `<txtN>` / `<inputN>` tags.
+- **Sealed Code (`<py sealed="login.py">`)**: Point directly at normal `.py` files in HTML. On Vercel/Node, `/api/seal` encrypts `login.py` on the server *while fetching* (`403` on direct `GET /login.py`); on GitHub Pages / Netlify Git, `.github/workflows/pytml-pages.yml` and `netlify.toml` auto-seal on push; for static drag-and-drop zip hosts, the [**No-CLI Browser Sealer**](/seal.html) (or `npm run seal -- page.html --strip`) creates a deployable `.zip` with raw `.py` omitted.
+- **Remote Secure Code (`<py secure="...">`)**: Connect client Python to external Python or serverless endpoints (`secure()`, `secure_send()`, `secure_receive()`, `secure_call()`, and reference `/api/secure` endpoint) so secret API keys and sensitive server logic never leave the server.
+- **Added `<py isolated>`**, `fetch_text()`, `fetch_json()`, and `post_json()` helpers.
+- **Bundle Size**: `pytml.min.js` is ~172 KB minified (~47 KB gzipped; ~186 KB unminified) with dual Pyodide + MicroPython support, VFS mounting, two-way Web Workers + `SharedArrayBuffer`, declarative packages, browser I/O, Game Kit, beginner syntax, and the AES-GCM sealed bundle engine included.
 
 Changelog
+
+## 2.7.0 — 2026-12-09
+
+- Added Pytml 2.7.0 simplified beginner syntax (`on`, `every`, `after`, `Timer`, `ask`, `say`, `save`, `load`, `forget`, `.num`, `.show`, `.hide`, `.toggle`, `.css`, `@el.click`, named inline UI tags, and automatic dedent of indented `<py>` blocks) with zero breaking changes to v2.6 APIs.
+- Added dual-engine support (`<py fast>` / MicroPython WASM `1.26.0`), zero-TOML multi-file VFS mounting (`files="..."`, `mount()`), and two-way off-main-thread Web Workers (`<py worker>`, `WorkerBridge.on()`, `ui.*`, `progress()`, `emit()`, optional `SharedArrayBuffer` `ui.sync_get()`), plus declarative `packages="..."` / `data-packages` / `await install(...)`, `read_file()`, `download()`, `params()`, `copy_text()`, `@on_error`, and `pytml:error` / `pytml:worker-event` events.
+- Added Sealed Code (`<py sealed="login.py">` auto-resolving `.pysec`, inline `data-seal`, or same-origin Seal-on-Fetch `/api/seal` with `403` direct `.py` guard; `sealed()`, `SealedBridge`, `Pytml.seal`, browser-based `/seal.html` ZIP packer, HTML-scanning `tools/seal.mjs`, and zero-CLI GitHub Pages / Netlify auto-seal configs).
+- Added Remote Secure Code bridge (`<py secure="...">`, `secure()`, `SecureBridge`, `secure_send`, `secure_receive`, `secure_call`, and `/api/secure` reference endpoint).
+- Updated runtime stubs, documentation (`docs/BEGINNER_GUIDE.md`, `docs/PRODUCTION_APPS.md`, `docs/SECURE_CODE.md`), examples (`examples/beginner-2-7.html`, `examples/production-app.html`, `examples/secure-code.html`), multilingual READMEs, citation, and website (~47 KB gzipped / ~172 KB minified).
 
 ## 2.6.0 — 2026-12-05
 

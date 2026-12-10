@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pytml 2.7.0 — Production Data Studio (Worker + File I/O)</title>
+  <script src="../pytml.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #070a12; color: #eef2ff; margin: 0; padding: 32px 20px; }
+    main { max-width: 860px; margin: auto; background: #0e1322; border: 1px solid #202941; border-radius: 16px; padding: 28px; }
+    h1 { margin-top: 0; font-size: 28px; }
+    .sub { color: #9ca8bc; margin-bottom: 20px; line-height: 1.55; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 12px 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 18px 0; }
+    .stat { background: #090d18; border: 1px solid #222d4a; border-radius: 12px; padding: 14px; }
+    .stat span { display: block; font-size: 12px; color: #9ca8bc; text-transform: uppercase; letter-spacing: 0.06em; }
+    .stat strong { font-size: 22px; margin-top: 4px; display: block; color: #93c5fd; }
+    textarea { width: 100%; min-height: 130px; box-sizing: border-box; background: #090d18; color: #e2e8f0; border: 1px solid #2b3759; border-radius: 10px; padding: 12px; font-family: ui-monospace, monospace; font-size: 13px; }
+    button, input[type="file"] { padding: 9px 14px; border-radius: 8px; border: 1px solid #2b3759; background: #11182c; color: #eef2ff; font-size: 14px; }
+    button { background: #3b82f6; border-color: #3b82f6; font-weight: 600; cursor: pointer; }
+    button.ghost { background: #151d33; border-color: #2b3759; }
+    .pytml-out { padding: 12px; border-radius: 10px; background: #090d18; border: 1px solid #263356; margin-top: 10px; font-size: 14px; }
+    a { color: #93c5fd; text-decoration: none; }
+    code { color: #93c5fd; }
+  </style>
+</head>
+<body>
+  <main>
+    <p><a href="../demo.html">← Back to demos</a></p>
+    <h1>Production Data Studio</h1>
+    <p class="sub">
+      Built with pure Pytml 2.7.0 and zero JavaScript glue: crunches CSV data inside an off-main-thread
+      <strong><code>&lt;py worker&gt;</code></strong> background thread, imports local files with <code>read_file()</code>,
+      persists drafts with <code>save()</code>/<code>load()</code>, reads URL query params via <code>params()</code>,
+      and exports summary reports with <code>download()</code>.
+    </p>
+
+    <!-- Background Web Worker engine: runs statistics off the UI thread -->
+    <py id="engine" worker>
+      import csv, io, statistics
+
+      def summarize_csv(raw_text):
+          progress(15, "Parsing CSV rows")
+          reader = csv.DictReader(io.StringIO(raw_text.strip()))
+          rows = list(reader)
+          if not rows:
+              progress(100, "Empty CSV")
+              return {"rows": 0, "columns": 0, "numeric": {}, "summary_csv": ""}
+          cols = list(rows[0].keys())
+          numeric = {}
+          for idx, col in enumerate(cols):
+              vals = []
+              for r in rows:
+                  try:
+                      vals.append(float(str(r.get(col, "")).replace(",", "").strip()))
+                  except ValueError:
+                      pass
+              if vals:
+                  numeric[col] = {
+                      "count": len(vals),
+                      "sum": round(sum(vals), 2),
+                      "mean": round(statistics.mean(vals), 2),
+                      "min": round(min(vals), 2),
+                      "max": round(max(vals), 2),
+                  }
+              progress(25 + int(65 * (idx + 1) / max(1, len(cols))), f"Scanned {col}")
+          buf = io.StringIO()
+          w = csv.writer(buf)
+          w.writerow(["column", "count", "sum", "mean", "min", "max"])
+          for col, st in numeric.items():
+              w.writerow([col, st["count"], st["sum"], st["mean"], st["min"], st["max"]])
+          progress(100, f"Done ({len(rows)} rows)")
+          return {
+              "rows": len(rows),
+              "columns": len(cols),
+              "numeric": numeric,
+              "summary_csv": buf.getvalue(),
+          }
+    </py>
+
+    <div class="row">
+      <input type="file" id="csv_file" accept=".csv,.txt">
+    </div>
+
+    <textarea id="csv_input" aria-label="CSV input">region,units,revenue
+North,120,4800
+South,95,3990
+East,160,6720
+West,142,5964</textarea>
+
+    <div class="grid">
+      <div class="stat"><span>Rows</span><strong id="stat_rows">0</strong></div>
+      <div class="stat"><span>Columns</span><strong id="stat_cols">0</strong></div>
+      <div class="stat"><span>Total Revenue</span><strong id="stat_rev">—</strong></div>
+      <div class="stat"><span>Execution Mode</span><strong id="stat_mode">Worker</strong></div>
+    </div>
+
+    <py>
+      <btn id="run_btn">Analyze in Web Worker</btn>
+      <btn id="export_btn" class="ghost">Download Report CSV</btn>
+      <btn id="copy_btn" class="ghost">Copy Summary</btn>
+      <out id="report_out">Ready — edit CSV or upload a file to analyze.</out>
+
+      import json
+
+      last_summary_csv = ""
+
+      @on_error
+      def handle_app_error(msg):
+          say(f"Recovered from error: {msg}", to=report_out)
+
+      # Restore saved draft unless URL passes ?sample=demo
+      q = params()
+      if not q.get("sample"):
+          saved_csv = load("studio_csv", None)
+          if saved_csv:
+              csv_input.value = saved_csv
+
+      @on(csv_file, "change")
+      async def load_uploaded():
+          info = await read_file(csv_file)
+          if info:
+              csv_input.value = info["text"]
+              save("studio_csv", info["text"])
+              await analyze()
+
+      @engine.on("progress")
+      def on_worker_progress(info):
+          stat_mode.text = f"{info['value']}% · {info['label']}"
+
+      @on(run_btn)
+      async def analyze():
+          global last_summary_csv
+          save("studio_csv", csv_input.value)
+          res = await engine.summarize_csv(csv_input.value)
+          stat_rows.text = str(res["rows"])
+          stat_cols.text = str(res["columns"])
+          stat_mode.text = "Web Worker" if getattr(engine, "is_worker", False) else "Isolated"
+          rev = res["numeric"].get("revenue") or (next(iter(res["numeric"].values())) if res["numeric"] else None)
+          stat_rev.text = f"{rev['sum']:,.2f}" if rev else "—"
+          last_summary_csv = res["summary_csv"]
+          say(json.dumps(res["numeric"], indent=2) if res["numeric"] else "No numeric columns found.", to=report_out)
+
+      @on(export_btn)
+      def export_csv():
+          if last_summary_csv:
+              download("pytml-summary-report.csv", last_summary_csv, "text/csv;charset=utf-8")
+
+      @on(copy_btn)
+      async def copy_summary():
+          if last_summary_csv:
+              ok = await copy_text(last_summary_csv)
+              say("Copied summary CSV to clipboard." if ok else "Clipboard unavailable.", to=report_out)
+    </py>
+  </main>
+</body>
+</html>

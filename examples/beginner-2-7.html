@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pytml 2.7.0 — Beginner Syntax Playground</title>
+  <script src="../pytml.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #070a12; color: #eef2ff; margin: 0; padding: 36px 20px; }
+    main { max-width: 720px; margin: auto; background: #0e1322; border: 1px solid #202941; border-radius: 16px; padding: 28px; }
+    h1 { margin-top: 0; font-size: 30px; }
+    .sub { color: #9ca8bc; margin-bottom: 24px; }
+    .card { border: 1px solid #222d4a; background: #090d18; border-radius: 12px; padding: 18px; margin-bottom: 18px; }
+    input, button { padding: 10px 14px; border-radius: 8px; border: 1px solid #2b3759; background: #11182c; color: #eef2ff; margin: 4px 6px 4px 0; font-size: 14px; }
+    button { background: #3b82f6; border-color: #3b82f6; cursor: pointer; font-weight: 600; }
+    .pytml-out, .pytml-box { padding: 10px 12px; border-radius: 8px; background: #11182c; border: 1px solid #263356; margin-top: 10px; }
+    a { color: #93c5fd; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <p><a href="../demo.html">← Back to demos</a></p>
+    <h1>Pytml 2.7.0 Beginner Syntax</h1>
+    <p class="sub">Zero boilerplate: named inline tags, <code>@on</code> decorators, <code>.num</code>, <code>say(..., to=...)</code>, <code>save()</code>/<code>load()</code>, and <code>@every</code> timers.</p>
+
+    <section class="card">
+      <h2>1. Named Tags + Auto-Bound Events</h2>
+      <py>
+        <txt id="learner">Your name</txt>
+        <num id="hours" value="2" min="1" max="24"></num>
+        <slider id="days" value="5" min="1" max="7"></slider>
+        <btn id="calc">Calculate Weekly Total</btn>
+        <out id="summary">Enter your name and click Calculate.</out>
+
+        @on(calc)
+        def calculate():
+            total = hours.num * days.num
+            name = learner.value.strip() or "Coder"
+            save("beginner_profile", {"name": name, "total": total})
+            say(f"{name}: {total} hours/week ({hours.num}h x {days.num} days)", to=summary)
+
+        saved = load("beginner_profile")
+        if saved:
+            learner.value = saved.get("name", "")
+            say(f"Welcome back, {saved['name']}! Last saved total: {saved['total']}h/week.", to=summary)
+      </py>
+    </section>
+
+    <section class="card">
+      <h2>2. Simple Seconds Timer &amp; Element Helpers</h2>
+      <py>
+        <btn id="toggle_note">Toggle Tip Box</btn>
+        <btn id="reset_clock">Reset Timer</btn>
+        <out id="clock">Timer: 0s</out>
+        <box id="tip_box">Tip: Pytml 2.7 keeps 100% of v2.6 APIs while making beginner code twice as short.</box>
+
+        seconds = 0
+
+        @every(1)
+        def tick():
+            global seconds
+            seconds += 1
+            say(f"Timer: {seconds}s", to=clock)
+
+        @toggle_note.click
+        def flip_box():
+            tip_box.toggle()
+            tip_box.css({"borderColor": "#3b82f6", "color": "#bfdbfe"})
+
+        @on(reset_clock)
+        def reset():
+            global seconds
+            seconds = 0
+            say("Timer: 0s (reset!)", to=clock)
+      </py>
+    </section>
+  </main>
+</body>
+</html>
