@@ -318,4 +318,30 @@ test('2.7.0 dual runtime (<py fast> MicroPython), VFS mounting (files/mount), an
   }
 });
 
+test('server.js enforces express-rate-limit and never exposes __dirname via express.static', async () => {
+  const serverSrc = await readFile('server.js', 'utf8');
+  assert.match(serverSrc, /import rateLimit from 'express-rate-limit'/);
+  assert.match(serverSrc, /app\.set\('trust proxy', 1\)/);
+  assert.doesNotMatch(serverSrc, /express\.static\(__dirname/);
+  assert.match(serverSrc, /PUBLIC_ROOT_FILES/);
+  for (const route of ['/api/seal', '/bot', '/seal', '/HOF']) {
+    assert.ok(serverSrc.includes(route), `Expected guarded route ${route} in server.js`);
+  }
+});
+
+test('checked-in example .pysec bundles contain no embedded key wrapping or hardcoded credentials', async () => {
+  const loginStub = JSON.parse(await readFile('examples/login.pysec', 'utf8'));
+  assert.equal(loginStub.disabled, true);
+  assert.equal(loginStub.k, undefined);
+  assert.equal(loginStub.m, undefined);
+  assert.equal(loginStub.data, undefined);
+
+  const pbkdf2Bundle = JSON.parse(await readFile('examples/secret-logic.pysec', 'utf8'));
+  assert.equal(pbkdf2Bundle.magic, 'pytml-sealed-v1');
+  assert.equal(pbkdf2Bundle.alg, 'AES-GCM-PBKDF2');
+  assert.ok(pbkdf2Bundle.salt && pbkdf2Bundle.iv && pbkdf2Bundle.data);
+  assert.equal(pbkdf2Bundle.k, undefined);
+  assert.equal(pbkdf2Bundle.m, undefined);
+});
+
 

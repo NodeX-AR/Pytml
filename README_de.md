@@ -62,22 +62,22 @@ Siehe [docs/BEGINNER_GUIDE.md](docs/BEGINNER_GUIDE.md).
 ### 2. Sicherer Code & serverlose versiegelte Bundles
 Tauschen Sie Daten und Werte mit externer Python-Logik aus, ohne deren Quelltext im Browser offenzulegen:
 
-- **Versiegelte Python-Module (`<py sealed="login.py">`)**: Verweisen Sie im HTML direkt auf eine normale `.py`-Datei. Auf Vercel/Node blockiert `/api/seal` direkte `/login.py`-Downloads (`403`) und verschlüsselt den Code beim Abruf auf dem Server; auf GitHub Pages/Netlify-Git verschlüsseln Auto-Seal-Workflows beim Push; für reine Drag-and-Drop-ZIP-Hosts verpacken Sie die Dateien einmalig im [**No-CLI Browser Sealer**](/seal.html) (oder per `npm run seal -- page.html --strip`):
+- **Versiegelte Python-Module (`<py sealed="logic.py">`)**: Isolieren Sie Client-Module und vermeiden Sie den direkten Abruf von `.py`-Dateien. Auf Vercel/Node blockiert `/api/seal` direkte `/logic.py`-Downloads (`403`); auf GitHub Pages/Netlify-Git bereinigen Auto-Seal-Workflows beim Push; für Drag-and-Drop-ZIP-Hosts nutzen Sie den [**No-CLI Browser Sealer**](/seal.html) (oder `npm run seal -- page.html --strip`):
   ```html
-  <py id="auth" sealed="login.py"></py>
+  <py id="logic" sealed="logic.py"></py>
   <py>
-    res = await auth.verify_login("demo", "pytml27")
+    res = await logic.format_greeting("Ada")
     print(res)
   </py>
   ```
-- **Remote-Endpunkt (`<py secure="...">`)**: Hält echte API-Keys und Server-Logik komplett vom Browser fern und tauscht nur JSON-Werte aus:
+- **Remote-Endpunkt (`<py secure="...">`)**: Hält echte Login-Prüfungen, API-Keys und Server-Logik komplett vom Browser fern und tauscht nur JSON-Werte aus:
   ```html
   <py id="vault" secure="/api/secure"></py>
   <py>
     res = await vault.verify_promo(code="PYTML27")
   </py>
   ```
-  *(Hinweis: Für echte geheime API-Keys verwenden Sie immer `<py secure="...">` mit einem Serverless-/Backend-Endpunkt, da direkte Browser-Anfragen an Drittanbieter-APIs Header im Netzwerk-Tab anzeigen.)*
+  *(Sicherheitshinweis: Passwörter, Authentifizierung und API-Keys gehören niemals in passwortlose Client-Bundles — verwenden Sie `<py secure="...">` auf einem Server-Endpunkt oder eine vom Benutzer eingegebene PBKDF2-Passphrase.)*
 
 Siehe [docs/SECURE_CODE.md](docs/SECURE_CODE.md).
 

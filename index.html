@@ -188,7 +188,7 @@
           { "@type": "Question", "name": "What Python packages are supported?", "acceptedAnswer": { "@type": "Answer", "text": "Pytml uses Pyodide's package environment and micropip workflow. Declare packages directly on <py packages=\"numpy, pandas\">, on <script data-packages=\"...\">, or via await install(\"...\") in Python." } },
           { "@type": "Question", "name": "How does Pytml handle errors and debugging?", "acceptedAnswer": { "@type": "Answer", "text": "Python tracebacks render in the browser terminal, emit DOM pytml:error events, and trigger optional @on_error Python recovery hooks for production apps." } },
           { "@type": "Question", "name": "Is there any server-side component or data sent to a backend?", "acceptedAnswer": { "@type": "Answer", "text": "Not by default. Everything runs client-side in WebAssembly, including zero-server <py sealed> bundles and <py worker> background threads. Only optional <py secure> remote bridges contact an external endpoint you configure." } },
-          { "@type": "Question", "name": "How do <py sealed> and <py secure> protect code and API keys?", "acceptedAnswer": { "@type": "Answer", "text": "Write <py id=\"auth\" sealed=\"login.py\">. On Vercel or Node (/api/seal), Pytml encrypts login.py with AES-256-GCM while fetching from source and blocks direct /login.py downloads (403). On GitHub Pages or Netlify, auto-seal configs or Pytml's zero-CLI browser sealer (/seal.html) encrypt login.py into .pysec and strip raw .py before deploy. For real secret third-party API keys, pair with <py secure=\"/api/secure\"> so keys never touch the browser." } },
+          { "@type": "Question", "name": "How do <py sealed> and <py secure> protect code and API keys?", "acceptedAnswer": { "@type": "Answer", "text": "Write <py id=\"logic\" sealed=\"logic.py\"> to isolate client Python modules and avoid exposing raw .py files on static hosts (via /api/seal, Git auto-seal, or /seal.html). Supply a user-entered PBKDF2 passphrase (data-key) to lock .pysec ciphertext off-page, and always keep real passwords, login checks, and third-party API keys server-side with <py secure=\"/api/secure\">." } },
           { "@type": "Question", "name": "What are the performance limitations?", "acceptedAnswer": { "@type": "Answer", "text": "Pytml runs Python in WebAssembly — roughly 2-5x slower than native CPython for raw CPU loops, with ~2-4GB browser tab memory. Use <py worker> to move heavy NumPy, CSV, or ML work onto a background Web Worker thread so your UI stays responsive at 60fps." } }
         ]
       }
@@ -1593,12 +1593,12 @@ btn1.on(<span class="s">"click"</span>, show)
               <span class="guide-step">04 / Zero-Server Sealed</span>
               <button type="button" class="copy-btn" aria-label="Copy zero-server sealed snippet"><i class="far fa-copy" aria-hidden="true"></i><span>Copy</span></button>
             </div>
-            <h3>Auto-sealed normal .py</h3>
-            <p class="guide-desc">Point <code>&lt;py sealed="login.py"&gt;</code> at your file. On Vercel/Node, <code>/api/seal</code> encrypts it on fetch (<code>403</code> direct access); on pure static hosts, use Git auto-seal or the <a href="seal.html" style="color:var(--accent-4);text-decoration:underline;">No-CLI Sealer</a>.</p>
-            <pre class="guide-code"><code><span class="t">&lt;py</span> <span class="a">id</span>=<span class="s">"auth"</span> <span class="a">sealed</span>=<span class="s">"login.py"</span><span class="t">&gt;&lt;/py&gt;</span>
+            <h3>Isolated sealed .py modules</h3>
+            <p class="guide-desc">Point <code>&lt;py sealed="logic.py"&gt;</code> at client modules so raw <code>.py</code> isn't served or leaked to page globals; pair with a user-entered PBKDF2 passphrase or <a href="seal.html" style="color:var(--accent-4);text-decoration:underline;">No-CLI Sealer</a>.</p>
+            <pre class="guide-code"><code><span class="t">&lt;py</span> <span class="a">id</span>=<span class="s">"logic"</span> <span class="a">sealed</span>=<span class="s">"logic.py"</span><span class="t">&gt;&lt;/py&gt;</span>
 
 <span class="t">&lt;py&gt;</span>
-  res = <span class="k">await</span> auth.verify_login(<span class="s">"demo"</span>, <span class="s">"pytml27"</span>)
+  res = <span class="k">await</span> logic.format_greeting(<span class="s">"Ada"</span>)
   <span class="a">say</span>(res[<span class="s">"message"</span>])
 <span class="t">&lt;/py&gt;</span></code></pre>
           </article>
@@ -1967,7 +1967,7 @@ btn1.on(<span class="s">"click"</span>, show)
             </div>
             <div class="faq-item">
               <button type="button" class="faq-q" aria-expanded="false"><span>How do &lt;py sealed&gt; and &lt;py secure&gt; protect code &amp; API keys?</span><span class="plus" aria-hidden="true"></span></button>
-              <div class="faq-a"><div class="faq-a-inner">Point <code>&lt;py id="auth" sealed="login.py"&gt;</code> at a normal Python file. On Vercel or Node, <code>/api/seal</code> blocks direct <code>GET /login.py</code> (<code>403</code>) and encrypts <code>login.py</code> on the server <em>while fetching</em> so raw source never crosses the network. On pure static hosts without a server (like Netlify Drop or GitHub Pages), use the included auto-seal workflow or <a href="seal.html" style="color:var(--accent-4);text-decoration:underline;">No-CLI Static Sealer</a> so raw <code>login.py</code> is omitted. For secret third-party API keys, always use <code>&lt;py secure="/api/..."&gt;</code> on an endpoint.</div></div>
+              <div class="faq-a"><div class="faq-a-inner">Point <code>&lt;py id="logic" sealed="logic.py"&gt;</code> at client Python modules to isolate state and avoid serving raw <code>.py</code> files (via <code>/api/seal</code>, Git auto-seal, or <a href="seal.html" style="color:var(--accent-4);text-decoration:underline;">No-CLI Static Sealer</a>). For true confidential code, pass a user-entered PBKDF2 passphrase instead of shipping keys in HTML; for passwords, auth checks, and private API keys, always use <code>&lt;py secure="/api/..."&gt;</code> on a server endpoint.</div></div>
             </div>
             <div class="faq-item">
               <button type="button" class="faq-q" aria-expanded="false"><span>What are the performance limits?</span><span class="plus" aria-hidden="true"></span></button>

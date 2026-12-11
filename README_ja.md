@@ -62,22 +62,22 @@ HTMLに次の1行を追加します。
 ### 2. セキュアコード & サーバーレス封印バンドル
 外部のPythonコードのソースを開示せずに、ページとデータや値を送受信できます。
 
-- **封印Pythonモジュール（`<py sealed="login.py">`）**: HTMLで通常の `.py` ファイルを指定するだけで利用できます。Vercel/Node環境では `/api/seal` が直接の `/login.py` 取得を `403` で遮断しつつ、取得時にサーバー側で暗号化して配信します。GitHub Pages / Netlify（Git連携）ではプッシュ時に自動暗号化・平文削除が行われ、ドラッグ＆ドロップ型の静的ホスティングには [**No-CLI Browser Sealer**](/seal.html)（または `npm run seal -- page.html --strip`）が利用できます:
+- **封印Pythonモジュール（`<py sealed="logic.py">`）**: クライアント用モジュールを隔離し、生の `.py` ファイルの直接配信を防ぎます。Vercel/Node環境では `/api/seal` が直接の `/logic.py` 取得を `403` で遮断し、GitHub Pages / Netlify（Git連携）ではプッシュ時に平文削除・バンドル化が行われ、ドラッグ＆ドロップ型の静的ホスティングには [**No-CLI Browser Sealer**](/seal.html)（または `npm run seal -- page.html --strip`）が利用できます:
   ```html
-  <py id="auth" sealed="login.py"></py>
+  <py id="logic" sealed="logic.py"></py>
   <py>
-    res = await auth.verify_login("demo", "pytml27")
+    res = await logic.format_greeting("Ada")
     print(res)
   </py>
   ```
-- **リモートエンドポイントモード（`<py secure="...">`）**: APIキーや機密ロジックをサーバー側に保持し、JSONの値だけを送受信します。
+- **リモートエンドポイントモード（`<py secure="...">`）**: 本番の認証処理やAPIキー・機密ロジックをサーバー側に保持し、JSONの値だけを送受信します。
   ```html
   <py id="vault" secure="/api/secure"></py>
   <py>
     res = await vault.verify_promo(code="PYTML27")
   </py>
   ```
-  *(注意: 実際の有料APIキーを保護する場合は、ブラウザのNetworkタブにヘッダーが表示されるのを防ぐため、必ず `<py secure="...">` とサーバーレス/バックエンドを組み合わせてください。)*
+  *(セキュリティ境界: パスワード・認証チェック・APIキーをパスフレーズなしのクライアントバンドルに置かないでください。必ず `<py secure="...">` のサーバー側エンドポイント、またはユーザーが入力するPBKDF2パスフレーズを使用してください。)*
 
 詳しくは [docs/SECURE_CODE.md](docs/SECURE_CODE.md) をご覧ください。
 

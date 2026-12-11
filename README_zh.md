@@ -60,22 +60,22 @@ Pytml 2.7 **100% 向后兼容**所有 2.6 API，并内置按需延迟编译的 G
 ### 2. 安全代码选项与无服务器密封包
 无需将外部 Python 源码暴露给页面脚本或“查看网页源代码”，即可安全收发数据与计算结果:
 
-- **密封 Python 模块（`<py sealed="login.py">`）**: 在 HTML 中直接指向普通的 `.py` 文件。在 Vercel/Node 环境中，`/api/seal` 会拦截直接访问 `/login.py`（返回 `403`）并在请求抓取时于服务端实时加密；在 GitHub Pages / Netlify Git 推送时可通过内置工作流自动加密并剔除明文 `.py`；若使用纯拖放静态压缩包托管，可通过 [**无命令行浏览器封装器**](/seal.html)（或 `npm run seal -- page.html --strip`）打包:
+- **密封 Python 模块（`<py sealed="logic.py">`）**: 隔离客户端辅助模块并避免直接暴露原始 `.py` 源码。在 Vercel/Node 环境中，`/api/seal` 会拦截直接访问 `/logic.py`（返回 `403`）；在 GitHub Pages / Netlify Git 推送时可通过内置工作流自动打包并剔除明文 `.py`；若使用纯拖放静态压缩包托管，可通过 [**无命令行浏览器封装器**](/seal.html)（或 `npm run seal -- page.html --strip`）打包:
   ```html
-  <py id="auth" sealed="login.py"></py>
+  <py id="logic" sealed="logic.py"></py>
   <py>
-    res = await auth.verify_login("demo", "pytml27")
+    res = await logic.format_greeting("Ada")
     print(res)
   </py>
   ```
-- **远程安全端点模式（`<py secure="...">`）**: 将真实 API 密钥和敏感服务端逻辑完全留在服务器端，浏览器只交换 JSON 数据:
+- **远程安全端点模式（`<py secure="...">`）**: 将真实身份验证、API 密钥和敏感服务端逻辑完全留在服务器端，浏览器只交换 JSON 数据:
   ```html
   <py id="vault" secure="/api/secure"></py>
   <py>
     res = await vault.verify_promo(code="PYTML27")
   </py>
   ```
-  *(说明: 如需保护真实付费 API 密钥，请使用 `<py secure="...">` 配合无服务器函数或后端接口，因为浏览器直接请求第三方 API 时请求头必定会出现在浏览器 Network 面板中。)*
+  *(安全边界提示: 切勿将密码、登录校验或 API 密钥放入无口令的客户端包中——请使用 `<py secure="...">` 服务端接口，或由用户现场输入 PBKDF2 口令解密。)*
 
 详见 [docs/SECURE_CODE.md](docs/SECURE_CODE.md)。
 

@@ -59,22 +59,22 @@ See [docs/BEGINNER_GUIDE.md](docs/BEGINNER_GUIDE.md) for the full guide.
 ### 2. Secure Code & Zero-Server Sealed Bundles
 Exchange data and values with external Python logic without exposing the Python source code to page scripts or View Source:
 
-- **Sealed Python Modules (`<py sealed="login.py">`)**: Point directly at any external `.py` file in HTML. On Vercel/Node, `/api/seal` blocks direct `/login.py` downloads (`403`) and encrypts it on the server *while fetching*; on GitHub Pages/Netlify Git, auto-seal workflows strip raw `.py` on push; for static drag-and-drop zip hosts, pack with the [**No-CLI Browser Sealer**](/seal.html) (or `npm run seal -- page.html --strip`):
+- **Sealed Python Modules (`<py sealed="logic.py">`)**: Isolate client helper modules and avoid serving raw `.py` files directly. On Vercel/Node, `/api/seal` blocks direct `/logic.py` downloads (`403`) and seals on fetch; on GitHub Pages/Netlify Git, auto-seal workflows strip raw `.py` on push; for static drag-and-drop zip hosts, pack with the [**No-CLI Browser Sealer**](/seal.html) (or `npm run seal -- page.html --strip`):
   ```html
-  <py id="auth" sealed="login.py"></py>
+  <py id="logic" sealed="logic.py"></py>
   <py>
-    res = await auth.verify_login("demo", "pytml27")
+    res = await logic.format_greeting("Ada")
     print(res)
   </py>
   ```
-- **Remote Endpoint Mode (`<py secure="...">`)**: Keep API keys and server logic 100% off the browser and exchange JSON values only:
+- **Remote Endpoint Mode (`<py secure="...">`)**: Keep real authentication checks, API keys, and server logic 100% off the browser and exchange JSON values only:
   ```html
   <py id="vault" secure="/api/secure"></py>
   <py>
     res = await vault.verify_promo(code="PYTML27")
   </py>
   ```
-  *(Note: For real private API keys, always use `<py secure="...">` with a serverless/backend endpoint, because any browser calling a third-party API directly exposes outbound headers in its own Network tab.)*
+  *(Security boundary: Never place passwords, auth checks, or API keys inside un-passphrased client bundles — use `<py secure="...">` on a server endpoint, or require a user-entered PBKDF2 passphrase via `sealed(..., key=...)` that is not stored in HTML.)*
 
 See [docs/SECURE_CODE.md](docs/SECURE_CODE.md) for examples.
 

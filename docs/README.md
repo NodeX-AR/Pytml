@@ -6,7 +6,7 @@ When Python loads, Pytml injects the `pytml` module (using full Pyodide or insta
 
 - [Beginner Syntax Guide (2.7.0)](BEGINNER_GUIDE.md) — `@on`, `@every`, `@after`, `say()`, `ask()`, `save()`/`load()`, `.num`, `.css()`, and named inline tags
 - [Production Web Apps Guide](PRODUCTION_APPS.md) — `<py fast>` MicroPython, two-way `<py worker>` UI/events & `SharedArrayBuffer`, VFS `files="..."`/`mount()`, `packages="..."`, `read_file()`, `download()`, `params()`, and `@on_error`
-- [Secure Code & Sealed Python](SECURE_CODE.md) — `<py sealed="login.py">`, live `/api/seal`, and `<py secure="...">`
+- [Secure Code & Sealed Python](SECURE_CODE.md) — `<py sealed="logic.py">`, PBKDF2 `.pysec`, and `<py secure="...">`
 - [Game Kit Documentation](GAME_KIT.md) — Canvas, loops, keyboard, gamepad, audio, sprites, and high scores
 
 ## Core Helpers

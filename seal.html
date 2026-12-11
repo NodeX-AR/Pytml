@@ -177,7 +177,7 @@
     <h1>Drop your HTML &amp; Python. <em>Download a sealed ZIP.</em></h1>
     <p class="lead">
       No terminal, no npm, no backend required. Everything runs 100% locally inside your browser tab:
-      your <code>.py</code> files referenced by <code>&lt;py sealed="login.py"&gt;</code> are encrypted with AES-256-GCM
+      your <code>.py</code> files referenced by <code>&lt;py sealed="logic.py"&gt;</code> are packaged with AES-256-GCM (or PBKDF2 passphrase-locked)
       into <code>.pysec</code> bundles (or embedded directly inside your HTML), and raw <code>.py</code> files are automatically omitted from the ZIP you upload to GitHub Pages, Netlify Drop, or Vercel.
     </p>
 
@@ -185,17 +185,17 @@
       <div class="step">
         <div class="step-num">Step 01</div>
         <h2>Write normal files</h2>
-        <p>Create <code>index.html</code> with <code>&lt;py id="auth" sealed="login.py"&gt;</code> and your <code>login.py</code> file.</p>
+        <p>Create <code>index.html</code> with <code>&lt;py id="logic" sealed="logic.py"&gt;</code> and your <code>logic.py</code> module.</p>
       </div>
       <div class="step">
         <div class="step-num">Step 02</div>
         <h2>Drop them here</h2>
-        <p>Drag both files (or your folder) below. Encryption happens offline in your own browser.</p>
+        <p>Drag both files (or your folder) below. Packaging happens offline in your own browser.</p>
       </div>
       <div class="step">
         <div class="step-num">Step 03</div>
         <h2>Deploy the ZIP</h2>
-        <p>Drop the downloaded ZIP on Netlify Drop, GitHub Pages, or Vercel. Raw <code>.py</code> is gone.</p>
+        <p>Drop the downloaded ZIP on Netlify Drop, GitHub Pages, or Vercel. Raw <code>.py</code> is omitted.</p>
       </div>
     </div>
 
@@ -230,10 +230,10 @@
           </div>
           <div class="field">
             <label for="pastePyName">Python filename (matches <code>sealed="..."</code>)</label>
-            <input type="text" id="pastePyName" value="login.py">
+            <input type="text" id="pastePyName" value="logic.py">
           </div>
           <div class="field" style="margin-top: 8px;">
-            <label for="pastePy">login.py</label>
+            <label for="pastePy">logic.py</label>
             <textarea id="pastePy" rows="7"></textarea>
           </div>
           <div class="btnrow">
@@ -253,15 +253,15 @@
           </label>
           <label class="check">
             <input type="checkbox" id="optStrip" checked>
-            <span><strong>Exclude raw <code>.py</code> files</strong> from output ZIP (recommended so visitors cannot fetch <code>login.py</code>)</span>
+            <span><strong>Exclude raw <code>.py</code> files</strong> from output ZIP (recommended so raw <code>.py</code> source is not served)</span>
           </label>
           <label class="check">
             <input type="checkbox" id="optSealAllPy">
             <span>Also seal unreferenced <code>.py</code> files into <code>.pysec</code></span>
           </label>
           <div class="field">
-            <label for="optKey">Optional runtime passphrase (<code>data-key</code>)</label>
-            <input type="text" id="optKey" placeholder="Leave blank for automatic zero-config sealing">
+            <label for="optKey">Optional PBKDF2 passphrase (<code>data-key</code> — omit from HTML &amp; enter at runtime for real lock)</label>
+            <input type="text" id="optKey" placeholder="Leave blank for automatic client-side bundle">
           </div>
         </div>
 
@@ -274,9 +274,9 @@
 
         <div class="note">
           <strong>When do you need this ZIP packer?</strong><br>
-          • <strong>Vercel / Node (<code>/api/seal</code>) &amp; GitHub Pages / Netlify Git:</strong> Deploy raw <code>index.html</code> + <code>login.py</code> directly — <code>/api/seal</code> encrypts on fetch (blocking <code>GET /login.py</code> with <code>403</code>), and the included Git workflows strip raw <code>.py</code> automatically.<br>
-          • <strong>Pure drag-and-drop zip hosts (Netlify Drop, Tiiny.host):</strong> Because those hosts serve every file inside your zip verbatim with no build or server hook, pack here once so <code>login.py</code> is AES-256-GCM sealed and omitted from the zip.<br>
-          • <strong>Real paid API keys:</strong> Browser requests always expose outbound headers in DevTools Network — use <code>&lt;py secure="/api/..."&gt;</code> on an endpoint for private keys.
+          • <strong>Vercel / Node (<code>/api/seal</code>) &amp; GitHub Pages / Netlify Git:</strong> Deploy raw <code>index.html</code> + <code>logic.py</code> directly — <code>/api/seal</code> seals on fetch (blocking <code>GET /logic.py</code> with <code>403</code>), and the included Git workflows strip raw <code>.py</code> automatically.<br>
+          • <strong>Pure drag-and-drop zip hosts (Netlify Drop, Tiiny.host):</strong> Because those hosts serve every file inside your zip verbatim with no build or server hook, pack here once so <code>logic.py</code> is packaged into <code>.pysec</code>/inline data and omitted from the zip.<br>
+          • <strong>Real auth checks &amp; paid API keys:</strong> Un-passphrased client bundles execute in the visitor's browser — always use <code>&lt;py secure="/api/..."&gt;</code> on a server endpoint (or a user-entered PBKDF2 passphrase) for passwords, authorization, or secrets.
         </div>
       </section>
     </div>
@@ -294,32 +294,27 @@
   <script src="https://pytml.js.org/pytml.js"><\/script>
 </head>
 <body>
-  <py id="auth" sealed="login.py"></py>
+  <py id="logic" sealed="logic.py"></py>
 
   <py>
-    <txt id="user" placeholder="Username (demo)"></txt>
-    <txt id="pw" placeholder="Password (pytml27)"></txt>
-    <btn id="go">Log in</btn>
+    <txt id="name_in" placeholder="Your name (Ada)"></txt>
+    <btn id="go">Run</btn>
     <out id="msg">Ready</out>
 
     @go.click
     async def check():
-        res = await auth.verify_login(user.value, pw.value)
+        res = await logic.format_greeting(name_in.value or "Ada")
         say(res["message"], to=msg)
   </py>
 </body>
 </html>`;
 
-  const SAMPLE_PY = `USERS = {
-    "demo": "pytml27",
-    "student": "python101"
-}
-
-def verify_login(username="", password=""):
-    u = str(username).strip().lower()
-    if USERS.get(u) == str(password):
-        return {"ok": True, "message": f"Welcome {u}!"}
-    return {"ok": False, "message": "Invalid credentials."}
+  const SAMPLE_PY = `def format_greeting(name="Ada", role="builder"):
+    clean = str(name or "Ada").strip()
+    return {
+        "ok": True,
+        "message": f"Hello {clean}! Running in isolated <py sealed> ({role})."
+    }
 `;
 
   // File store keyed by normalized relative path
@@ -426,9 +421,9 @@ def verify_login(username="", password=""):
   $('loadSampleBtn').addEventListener('click', () => {
     files.clear();
     files.set('index.html', encoder.encode(SAMPLE_HTML));
-    files.set('login.py', encoder.encode(SAMPLE_PY));
+    files.set('logic.py', encoder.encode(SAMPLE_PY));
     renderFileList();
-    setStatus('Loaded starter example (index.html + login.py). Click Download Sealed ZIP!');
+    setStatus('Loaded starter example (index.html + logic.py). Click Download Sealed ZIP!');
   });
 
   $('clearBtn').addEventListener('click', () => {
@@ -452,7 +447,7 @@ def verify_login(username="", password=""):
 
   $('applyPasteBtn').addEventListener('click', () => {
     files.clear();
-    const pyName = normPath($('pastePyName').value || 'login.py');
+    const pyName = normPath($('pastePyName').value || 'logic.py');
     files.set('index.html', encoder.encode($('pasteHtml').value));
     files.set(pyName, encoder.encode($('pastePy').value));
     renderFileList();
