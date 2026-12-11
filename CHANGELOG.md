@@ -11,7 +11,7 @@
 
 Changelog
 
-## 2.7.0 — 2026-12-09
+## 2.7.0 — 2026-12-11
 
 - Added Pytml 2.7.0 simplified beginner syntax (`on`, `every`, `after`, `Timer`, `ask`, `say`, `save`, `load`, `forget`, `.num`, `.show`, `.hide`, `.toggle`, `.css`, `@el.click`, named inline UI tags, and automatic dedent of indented `<py>` blocks) with zero breaking changes to v2.6 APIs.
 - Added dual-engine support (`<py fast>` / MicroPython WASM `1.26.0`), zero-TOML multi-file VFS mounting (`files="..."`, `mount()`), and two-way off-main-thread Web Workers (`<py worker>`, `WorkerBridge.on()`, `ui.*`, `progress()`, `emit()`, optional `SharedArrayBuffer` `ui.sync_get()`), plus declarative `packages="..."` / `data-packages` / `await install(...)`, `read_file()`, `download()`, `params()`, `copy_text()`, `@on_error`, and `pytml:error` / `pytml:worker-event` events.
