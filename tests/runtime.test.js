@@ -95,7 +95,7 @@ test('calculator uses inline numbered buttons and not ordinary external calculat
 
 test('demo gallery links to multiple runnable demos', async () => {
   const html = await readFile('demo.html', 'utf8');
-  for (const page of ['calculator.html', 'counter.html', 'greeting.html', 'joystick.html', 'packages.html', 'beginner-2-7.html', 'secure-code.html', 'production-app.html', 'game-starter.html', 'game-space-shooter.html', 'game-gamepad.html', 'game-sound.html', 'game-sprites.html']) {
+  for (const page of ['calculator.html', 'counter.html', 'greeting.html', 'joystick.html', 'packages.html', 'beginner-2-7.html', 'secure-code.html', 'production-app.html', 'orbit-2-7.html', 'game-starter.html', 'game-space-shooter.html', 'game-gamepad.html', 'game-sound.html', 'game-sprites.html']) {
     assert.match(html, new RegExp(`examples/${page}`));
   }
 });
@@ -342,6 +342,17 @@ test('checked-in example .pysec bundles contain no embedded key wrapping or hard
   assert.ok(pbkdf2Bundle.salt && pbkdf2Bundle.iv && pbkdf2Bundle.data);
   assert.equal(pbkdf2Bundle.k, undefined);
   assert.equal(pbkdf2Bundle.m, undefined);
+});
+
+test('Element exposes disabled property and examples/orbit-2-7.html renders <py worker> arena', async () => {
+  assert.match(src, /def disabled\(self\):/);
+  assert.match(src, /def disabled\(self, value\):/);
+  assert.match(src, /get disabled\(\)/);
+  assert.match(src, /set disabled\(/);
+
+  const orbit = await readFile('examples/orbit-2-7.html', 'utf8');
+  assert.match(orbit, /<py id="field_worker" worker>/);
+  assert.match(orbit, /await field_worker\.generate_sector/);
 });
 
 

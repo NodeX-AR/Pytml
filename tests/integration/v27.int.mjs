@@ -507,7 +507,8 @@ await test('<py worker> executes off-thread via WorkerBridge RPC and falls back 
   const env = await boot({
     config: {
       workerFactory(workerCode, meta) {
-        assert.match(workerCode, /importScripts\(cfg\.scriptURL\)/);
+        assert.match(workerCode, /import\(cfg\.moduleURL\)/);
+        assert.match(meta.moduleURL, /pyodide\.mjs$/);
         assert.deepEqual([...meta.packages], ['numpy']);
         return {
           onmessage: null,

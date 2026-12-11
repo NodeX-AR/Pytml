@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Pytml Orbit 2.7 — Live Gravity Arena &amp; Web Worker Showcase</title>
+  <meta name="description" content="Play Pytml Orbit 2.7 full-frame in your browser: warped-grid orbital arcade &amp; particle sandbox powered 100% by Python, WebAssembly, and off-thread &lt;py worker&gt; Web Workers." />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <script src="../pytml.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #060911;
+      --surface: #0c1220;
+      --surface-elevated: #131c31;
+      --fg: #eef3fc;
+      --muted: #93a3be;
+      --dim: #5d6e8c;
+      --cobalt: #3b82f6;
+      --cobalt-bright: #60a5fa;
+      --emerald: #10b981;
+      --emerald-bright: #34d399;
+      --amber: #f59e0b;
+      --crimson: #ef4444;
+      --line: rgba(148, 163, 184, 0.16);
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    /* Clean 3-zone top navigation & HUD */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 10px 22px;
+      background: rgba(8, 12, 22, 0.94);
+      border-bottom: 1px solid var(--line);
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .brand-title {
+      font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--fg);
+      text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .hud-strip {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .hud-strip::-webkit-scrollbar { display: none; }
+
+    .hud-metric {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      min-width: max-content;
+    }
+    .hud-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+    .hud-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--fg);
+      white-space: nowrap;
+    }
+    .hud-value.cobalt { color: var(--cobalt-bright); }
+    .hud-value.emerald { color: var(--emerald-bright); }
+    .hud-value.amber { color: var(--amber); }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 38px;
+      padding: 8px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--fg);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      text-decoration: none;
+      transition: background 0.16s var(--ease), border-color 0.16s var(--ease), transform 0.14s var(--ease);
+    }
+    .btn:hover:not(:disabled) { background: var(--surface-elevated); border-color: rgba(148, 163, 184, 0.36); }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn:focus-visible { outline: 2px solid var(--cobalt-bright); outline-offset: 2px; }
+
+    .btn-primary {
+      background: var(--cobalt);
+      border-color: var(--cobalt);
+      color: #ffffff;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--cobalt-bright);
+      border-color: var(--cobalt-bright);
+      color: #050a14;
+    }
+
+    /* Full-frame interactive canvas stage */
+    .stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      background: var(--bg);
+      overflow: hidden;
+    }
+
+    #arenaCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Overlay dialogs */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(6, 9, 17, 0.76);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+      opacity: 1;
+      transition: opacity 0.2s var(--ease);
+    }
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+    }
+
+    .panel {
+      width: min(520px, 100%);
+      max-height: calc(100% - 16px);
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 22px 26px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+    }
+
+    .panel h1, .panel h2 {
+      font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      text-wrap: balance;
+      color: var(--fg);
+    }
+    .panel h1 { font-size: clamp(1.9rem, 3.8vw, 2.35rem); line-height: 1.06; margin-bottom: 8px; }
+    .panel h2 { font-size: clamp(1.4rem, 3vw, 1.85rem); line-height: 1.1; margin-bottom: 8px; }
+
+    .panel-lead {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.55;
+      margin-bottom: 14px;
+    }
+    .panel-lead code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.88em;
+      color: var(--cobalt-bright);
+    }
+
+    .meta-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+    .meta-line strong {
+      color: var(--fg);
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .option-group { margin-bottom: 12px; }
+    .option-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .segmented {
+      display: flex;
+      gap: 4px;
+      padding: 4px;
+      background: #080d18;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+    .seg-btn {
+      flex: 1;
+      min-height: 38px;
+      padding: 7px 10px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.16s var(--ease), color 0.16s var(--ease);
+    }
+    .seg-btn:hover { color: var(--fg); }
+    .seg-btn.active { background: var(--surface-elevated); color: var(--fg); }
+    .seg-btn:focus-visible { outline: 2px solid var(--cobalt-bright); outline-offset: 2px; }
+
+    .controls-note {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--muted);
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      margin-top: 14px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      padding: 16px 0;
+      margin: 14px 0 20px;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+    .summary-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .summary-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--fg);
+    }
+
+    .panel-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .panel-actions .btn { flex: 1; min-height: 44px; font-size: 14px; }
+
+    /* Compact live sandbox / pulse dock for quick actions during play */
+    .sandbox-dock {
+      position: absolute;
+      left: 18px;
+      bottom: 18px;
+      z-index: 12;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .sandbox-dock.hidden { display: none; }
+
+    /* Hide the default Pytml boot toast after ready */
+    .pytml-status { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+
+    @media (max-width: 720px) {
+      .topbar { padding: 10px 14px; gap: 12px; }
+      .hud-strip { gap: 14px; }
+      .panel { padding: 22px 18px; }
+      .summary-grid { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <!-- Zone 1: Wordmark · Zone 2: Unboxed Tabular HUD · Zone 3: Primary Controls -->
+    <header class="topbar">
+      <a class="brand-title" href="../demo.html">Pytml Orbit</a>
+
+      <div class="hud-strip" aria-label="Live game metrics">
+        <div class="hud-metric">
+          <span class="hud-label">Score</span>
+          <span class="hud-value cobalt" id="hudScore">0</span>
+        </div>
+        <div class="hud-metric">
+          <span class="hud-label">Combo</span>
+          <span class="hud-value emerald" id="hudCombo">1x</span>
+        </div>
+        <div class="hud-metric">
+          <span class="hud-label">Best</span>
+          <span class="hud-value amber" id="hudBest">0</span>
+        </div>
+        <div class="hud-metric">
+          <span class="hud-label">Worker Wave</span>
+          <span class="hud-value" id="hudWorker">Sector 1 · Ready</span>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button type="button" class="btn" id="soundBtn">Sound: On</button>
+        <button type="button" class="btn" id="workerRaceBtn">Compute Wave</button>
+        <button type="button" class="btn btn-primary" id="pauseBtn">Pause</button>
+      </div>
+    </header>
+
+    <main class="stage">
+      <canvas id="arenaCanvas" aria-label="Pytml Orbit gravity arena canvas"></canvas>
+
+      <!-- Live action bar when running -->
+      <div class="sandbox-dock hidden" id="playDock">
+        <button type="button" class="btn" id="pulseBtn">Shockwave (Space)</button>
+        <button type="button" class="btn" id="addWellBtn">Add Gravity Well</button>
+        <button type="button" class="btn" id="clearWellsBtn">Reset Wells</button>
+      </div>
+
+      <!-- Title Overlay -->
+      <section class="overlay" id="titleOverlay" role="dialog" aria-modal="true" aria-labelledby="titleHeading">
+        <div class="panel">
+          <h1 id="titleHeading">Pytml Orbit 2.7</h1>
+          <p class="panel-lead">
+            Steer an orbital craft across a warping gravity grid in pure Python. While your ship and 140+ particle trails run at 60 fps in the foreground, an off-main-thread <code>&lt;py worker&gt;</code> streams wave formations without dropping a frame.
+          </p>
+
+          <div class="meta-line">
+            <span>High Score <strong id="titleBest">0</strong></span>
+            <span aria-hidden="true">·</span>
+            <span>Peak Wave <strong id="titleWave">1</strong></span>
+            <span aria-hidden="true">·</span>
+            <span>Built in Python</span>
+          </div>
+
+          <div class="option-group">
+            <span class="option-label">Mode</span>
+            <div class="segmented" role="group" aria-label="Select mode">
+              <button type="button" class="seg-btn active" id="modeArcadeBtn">Arcade Survival</button>
+              <button type="button" class="seg-btn" id="modeSandboxBtn">Gravity Sandbox</button>
+            </div>
+          </div>
+
+          <div class="option-group">
+            <span class="option-label">Gravity Intensity</span>
+            <div class="segmented" role="group" aria-label="Select gravity intensity">
+              <button type="button" class="seg-btn" id="diffChillBtn">Drift</button>
+              <button type="button" class="seg-btn active" id="diffClassicBtn">Orbital</button>
+              <button type="button" class="seg-btn" id="diffOverdriveBtn">Singularity</button>
+            </div>
+          </div>
+
+          <div class="panel-actions">
+            <button type="button" class="btn btn-primary" id="startBtn">Launch Arena</button>
+          </div>
+
+          <p class="controls-note">
+            Steer with <strong>Mouse / Touch drag</strong> or <strong>WASD / Arrow keys</strong>. Press <strong>Space</strong> to blast nearby anomalies away. Click anywhere in Sandbox mode to place gravity wells.
+          </p>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section class="overlay hidden" id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseHeading">
+        <div class="panel">
+          <h2 id="pauseHeading">Arena Paused</h2>
+          <p class="panel-lead">Your orbital field is frozen cleanly. Jump back in, trigger a background worker wave pass, or switch modes.</p>
+          <div class="panel-actions">
+            <button type="button" class="btn btn-primary" id="resumeBtn">Resume</button>
+            <button type="button" class="btn" id="menuBtn">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over Overlay -->
+      <section class="overlay hidden" id="overOverlay" role="dialog" aria-modal="true" aria-labelledby="overHeading">
+        <div class="panel">
+          <h2 id="overHeading">Orbit Collapsed</h2>
+          <p class="panel-lead" id="overSubtitle">Your craft struck a dense anomaly core. Ready for another run?</p>
+
+          <div class="summary-grid">
+            <div>
+              <div class="summary-label">Final Score</div>
+              <div class="summary-num" id="overScore">0</div>
+            </div>
+            <div>
+              <div class="summary-label">Peak Combo</div>
+              <div class="summary-num" id="overCombo">1x</div>
+            </div>
+            <div>
+              <div class="summary-label">Worker Waves</div>
+              <div class="summary-num" id="overWaves">1</div>
+            </div>
+          </div>
+
+          <div class="panel-actions">
+            <button type="button" class="btn btn-primary" id="playAgainBtn">Play Again</button>
+            <button type="button" class="btn" id="backTitleBtn">Change Mode</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Off-Main-Thread <py worker>: procedural gravity sector & harmonic wave generator -->
+  <py id="field_worker" worker>
+    import math
+
+    def generate_sector(sector=1, count=12, wells_count=2, iterations=4000):
+        sector = int(sector)
+        count = max(4, min(28, int(count)))
+        wells_count = max(1, min(5, int(wells_count)))
+        iterations = max(200, int(iterations))
+
+        progress(15, f"Sector {sector}: solving orbits")
+        # Lightweight iterative field energy estimator off the UI thread
+        energy = 0.0
+        step_block = max(1, iterations // 4)
+        for i in range(iterations):
+            ang = (i * 0.01745) + sector * 0.618
+            energy += math.sin(ang * 2.1) * math.cos(ang * 0.75)
+            if (i + 1) % step_block == 0:
+                pct = min(88, 20 + int(65 * (i + 1) / iterations))
+                progress(pct, f"Sector {sector}: field {pct}%")
+
+        wells = []
+        golden = 2.399963229728653
+        for w in range(wells_count):
+            angle = (sector * 1.13) + (w * golden)
+            dist = 0.16 + ((w % 2) * 0.12)
+            wx = 0.5 + math.cos(angle) * dist
+            wy = 0.5 + math.sin(angle) * dist
+            polarity = 1 if (w % 2 == 0 or wells_count == 1) else -1
+            wells.append({
+                "x": round(wx, 4),
+                "y": round(wy, 4),
+                "polarity": polarity,
+                "strength": round(1.0 + min(1.2, sector * 0.08), 3),
+            })
+
+        cores = []
+        hazards = []
+        for idx in range(count):
+            a = (idx / count) * (math.pi * 2.0) + sector * 0.45
+            ring = 0.22 + ((idx % 3) * 0.1)
+            cx = max(0.08, min(0.92, 0.5 + math.cos(a) * ring))
+            cy = max(0.08, min(0.92, 0.5 + math.sin(a) * ring))
+            item = {
+                "x": round(cx, 4),
+                "y": round(cy, 4),
+                "vx": round(-math.sin(a) * (0.04 + 0.008 * min(sector, 10)), 4),
+                "vy": round(math.cos(a) * (0.04 + 0.008 * min(sector, 10)), 4),
+            }
+            if idx % 3 == 0:
+                hazards.append(item)
+            else:
+                cores.append(item)
+
+        progress(100, f"Sector {sector} ready")
+        return {
+            "sector": sector,
+            "wells": wells,
+            "cores": cores,
+            "hazards": hazards,
+            "field_energy": round(abs(energy), 2),
+        }
+  </py>
+
+  <!-- Foreground 60fps Canvas Loop + WebAudio + Controls + Persistence -->
+  <py>
+    import math
+    import random
+    import js
+    from pyodide.ffi import create_proxy
+
+    BEST_SCORE_KEY = "pytml_orbit27_best_score"
+    BEST_WAVE_KEY = "pytml_orbit27_best_wave"
+    MUTE_KEY = "pytml_orbit27_muted"
+
+    # WebAudio pentatonic chord synth (zero external audio files)
+    class OrbitSynth:
+        def __init__(self):
+            self.ctx = None
+            self.muted = bool(load(MUTE_KEY, False))
+
+        def ensure(self):
+            if self.muted:
+                return None
+            if self.ctx is None:
+                try:
+                    AC = getattr(js.window, "AudioContext", None) or getattr(js.window, "webkitAudioContext", None)
+                    if AC:
+                        self.ctx = AC.new()
+                except Exception:
+                    return None
+            try:
+                if self.ctx and self.ctx.state == "suspended":
+                    self.ctx.resume()
+            except Exception:
+                pass
+            return self.ctx
+
+        def tone(self, f1, f2, dur, kind="sine", vol=0.055, delay=0.0):
+            if self.muted:
+                return
+            ctx = self.ensure()
+            if not ctx:
+                return
+            try:
+                now = ctx.currentTime + delay
+                osc = ctx.createOscillator()
+                gain = ctx.createGain()
+                osc.type = kind
+                osc.frequency.setValueAtTime(f1, now)
+                osc.frequency.exponentialRampToValueAtTime(max(28, f2), now + dur)
+                gain.gain.setValueAtTime(vol, now)
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + dur)
+                osc.connect(gain)
+                gain.connect(ctx.destination)
+                osc.start(now)
+                osc.stop(now + dur)
+            except Exception:
+                pass
+
+        def collect(self, combo=1):
+            notes = [392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0, 1046.5]
+            f = notes[min(len(notes) - 1, max(0, combo - 1))]
+            self.tone(f, f * 1.25, 0.11, "triangle", 0.05)
+
+        def pulse(self):
+            self.tone(240, 72, 0.24, "sine", 0.075)
+            self.tone(480, 180, 0.18, "triangle", 0.04, 0.02)
+
+        def wave_clear(self):
+            self.tone(523.25, 659.25, 0.10, "sine", 0.045, 0.0)
+            self.tone(659.25, 783.99, 0.12, "sine", 0.05, 0.07)
+            self.tone(783.99, 1046.5, 0.16, "triangle", 0.055, 0.14)
+
+        def crash(self):
+            self.tone(190, 46, 0.34, "sawtooth", 0.08)
+            self.tone(120, 36, 0.38, "square", 0.045, 0.05)
+
+    synth = OrbitSynth()
+
+    DIFFICULTIES = {
+        "drift":       {"grav": 22000.0, "hazard_speed": 0.72, "max_hazards": 6},
+        "orbital":     {"grav": 33000.0, "hazard_speed": 1.0,  "max_hazards": 10},
+        "singularity": {"grav": 46000.0, "hazard_speed": 1.35, "max_hazards": 15},
+    }
+
+    state = {
+        "mode": "TITLE_MENU",      # TITLE_MENU | PLAYING | PAUSED | GAME_OVER
+        "play_kind": "arcade",     # arcade | sandbox
+        "diff": "orbital",
+        "width": 1200.0,
+        "height": 720.0,
+        "dpr": 1.0,
+        "score": 0,
+        "combo": 1,
+        "max_combo": 1,
+        "combo_timer": 0.0,
+        "best_score": int(load(BEST_SCORE_KEY, 0) or 0),
+        "best_wave": int(load(BEST_WAVE_KEY, 1) or 1),
+        "sector": 1,
+        "pulse_cd": 0.0,
+        "pulse_wave": 0.0,
+        "shake": 0.0,
+        "time": 0.0,
+        "worker_busy": False,
+        "keys": set(),
+        "pointer_active": False,
+        "pointer_x": 0.0,
+        "pointer_y": 0.0,
+        "ship": {"x": 600.0, "y": 360.0, "vx": 0.0, "vy": 0.0, "trail": [], "invuln": 0.0},
+        "wells": [],
+        "cores": [],
+        "hazards": [],
+        "particles": [],
+        "ambient": [],
+        "stars": [],
+        "shockwaves": [],
+        "popups": [],
+    }
+
+    ctx = arenaCanvas._obj.getContext("2d")
+    reduced_motion = bool(js.window.matchMedia("(prefers-reduced-motion: reduce)").matches) if hasattr(js.window, "matchMedia") else False
+
+    def add_popup(x, y, text, color="#34d399"):
+        if len(state["popups"]) > 18:
+            state["popups"].pop(0)
+        state["popups"].append({"x": x, "y": y, "text": str(text), "color": color, "life": 0.95, "max_life": 0.95})
+
+    @on_error
+    def recover_err(msg):
+        hudWorker.text = "Recovered"
+
+    @field_worker.on("progress")
+    def on_worker_prog(info):
+        label = info.get("label") or f"Sector {state['sector']}"
+        hudWorker.text = label
+
+    def sync_sound_btn():
+        soundBtn.text = "Sound: Off" if synth.muted else "Sound: On"
+
+    def sync_hud():
+        hudScore.text = f"{state['score']:,}"
+        hudCombo.text = f"{state['combo']}x"
+        hudBest.text = f"{state['best_score']:,}"
+        titleBest.text = f"{state['best_score']:,}"
+        titleWave.text = str(state["best_wave"])
+
+    def update_overlays():
+        m = state["mode"]
+        titleOverlay.toggle_class("hidden", m != "TITLE_MENU")
+        pauseOverlay.toggle_class("hidden", m != "PAUSED")
+        overOverlay.toggle_class("hidden", m != "GAME_OVER")
+        playDock.toggle_class("hidden", m != "PLAYING")
+        pauseBtn.text = "Resume" if m == "PAUSED" else ("Pause" if m == "PLAYING" else "Pause")
+        pauseBtn.disabled = m in ("TITLE_MENU", "GAME_OVER")
+
+    def resize_canvas(_=None):
+        rect = arenaCanvas._obj.getBoundingClientRect()
+        w = max(320.0, float(rect.width or 960.0))
+        h = max(240.0, float(rect.height or 540.0))
+        dpr = min(2.0, float(getattr(js.window, "devicePixelRatio", 1.0) or 1.0))
+        state["width"] = w
+        state["height"] = h
+        state["dpr"] = dpr
+        arenaCanvas._obj.width = int(round(w * dpr))
+        arenaCanvas._obj.height = int(round(h * dpr))
+        if not state["stars"]:
+            init_stars()
+
+    def init_stars():
+        w, h = state["width"], state["height"]
+        state["stars"] = [
+            {
+                "x": random.random() * w,
+                "y": random.random() * h,
+                "r": 1.2 + random.random() * 1.8,
+                "a": 0.22 + random.random() * 0.45,
+            }
+            for _ in range(52)
+        ]
+
+    def init_ambient_swarm():
+        w, h = state["width"], state["height"]
+        state["ambient"] = []
+        palette = ("#60a5fa", "#34d399", "#93c5fd", "#f59e0b")
+        for i in range(96):
+            ang = random.random() * math.tau
+            spd = 38.0 + random.random() * 88.0
+            state["ambient"].append({
+                "x": random.random() * w,
+                "y": random.random() * h,
+                "vx": math.cos(ang) * spd,
+                "vy": math.sin(ang) * spd,
+                "color": palette[i % len(palette)],
+                "size": 2.2 + random.random() * 2.0,
+            })
+
+    def seed_default_entities():
+        w, h = state["width"], state["height"]
+        state["ship"] = {"x": w * 0.24, "y": h * 0.5, "vx": 0.0, "vy": 0.0, "trail": [], "invuln": 1.5}
+        state["wells"] = [
+            {"x": w * 0.5, "y": h * 0.5, "polarity": 1, "strength": 1.0},
+            {"x": w * 0.72, "y": h * 0.35, "polarity": -1, "strength": 0.85},
+        ]
+        state["cores"] = [
+            {"x": w * 0.38, "y": h * 0.5, "vx": 0.0, "vy": 0.0, "pulse": 0.0},
+            {"x": w * 0.52, "y": h * 0.32, "vx": 22.0, "vy": 12.0, "pulse": 1.2},
+        ]
+        state["hazards"] = []
+        state["popups"] = []
+        for _ in range(5):
+            spawn_core()
+        if state["play_kind"] == "arcade":
+            for _ in range(4):
+                spawn_hazard()
+
+    def spawn_core():
+        w, h = state["width"], state["height"]
+        ang = random.random() * math.tau
+        state["cores"].append({
+            "x": 60.0 + random.random() * max(80.0, w - 120.0),
+            "y": 60.0 + random.random() * max(80.0, h - 120.0),
+            "vx": math.cos(ang) * 42.0,
+            "vy": math.sin(ang) * 42.0,
+            "pulse": random.random() * math.tau,
+        })
+
+    def spawn_hazard():
+        w, h = state["width"], state["height"]
+        ship = state["ship"]
+        for _ in range(8):
+            hx = 50.0 + random.random() * max(80.0, w - 100.0)
+            hy = 50.0 + random.random() * max(80.0, h - 100.0)
+            if math.hypot(hx - ship["x"], hy - ship["y"]) > 170.0:
+                break
+        ang = random.random() * math.tau
+        spd = (65.0 + random.random() * 55.0) * DIFFICULTIES[state["diff"]]["hazard_speed"]
+        state["hazards"].append({
+            "x": hx,
+            "y": hy,
+            "vx": math.cos(ang) * spd,
+            "vy": math.sin(ang) * spd,
+            "r": 10.5,
+        })
+
+    def burst(x, y, color, count=14, speed=180.0):
+        cap = 140
+        for _ in range(count):
+            if len(state["particles"]) >= cap:
+                state["particles"].pop(0)
+            ang = random.random() * math.tau
+            spd = speed * (0.35 + random.random() * 0.85)
+            state["particles"].append({
+                "x": x,
+                "y": y,
+                "vx": math.cos(ang) * spd,
+                "vy": math.sin(ang) * spd,
+                "life": 0.45 + random.random() * 0.35,
+                "max_life": 0.8,
+                "color": color,
+                "size": 2.4 + random.random() * 2.2,
+            })
+
+    async def apply_worker_sector(sector_num, heavy=False):
+        if state["worker_busy"]:
+            return
+        state["worker_busy"] = True
+        try:
+            w, h = state["width"], state["height"]
+            iters = 16000 if heavy else 4500
+            wc = min(4, 1 + (sector_num // 2))
+            data = await field_worker.generate_sector(sector=sector_num, count=11, wells_count=wc, iterations=iters)
+            if not isinstance(data, dict):
+                return
+            state["wells"] = [
+                {
+                    "x": float(item["x"]) * w,
+                    "y": float(item["y"]) * h,
+                    "polarity": int(item["polarity"]),
+                    "strength": float(item["strength"]),
+                }
+                for item in (data.get("wells") or [])
+            ]
+            for c in (data.get("cores") or []):
+                if len(state["cores"]) < 14:
+                    state["cores"].append({
+                        "x": float(c["x"]) * w,
+                        "y": float(c["y"]) * h,
+                        "vx": float(c["vx"]) * w * 0.45,
+                        "vy": float(c["vy"]) * h * 0.45,
+                        "pulse": random.random() * math.tau,
+                    })
+            if state["play_kind"] == "arcade":
+                cap_h = DIFFICULTIES[state["diff"]]["max_hazards"]
+                for hz in (data.get("hazards") or []):
+                    if len(state["hazards"]) < cap_h:
+                        hx = float(hz["x"]) * w
+                        hy = float(hz["y"]) * h
+                        if math.hypot(hx - state["ship"]["x"], hy - state["ship"]["y"]) > 130.0:
+                            state["hazards"].append({
+                                "x": hx,
+                                "y": hy,
+                                "vx": float(hz["vx"]) * w * 0.35,
+                                "vy": float(hz["vy"]) * h * 0.35,
+                                "r": 10.5,
+                            })
+            sec_num = data.get("sector", sector_num)
+            state["shockwaves"].append({"x": w * 0.5, "y": h * 0.5, "r": 12.0, "max_r": max(w, h) * 0.55, "color": "#60a5fa"})
+            add_popup(w * 0.5, h * 0.42, f"Worker Sector {sec_num}", "#93c5fd")
+            hudWorker.text = f"Sector {sec_num} · Active"
+            if state["mode"] == "PLAYING":
+                synth.wave_clear()
+        finally:
+            state["worker_busy"] = False
+
+    def trigger_pulse():
+        if state["mode"] != "PLAYING" or state["pulse_cd"] > 0.0:
+            return
+        ship = state["ship"]
+        state["pulse_cd"] = 2.4
+        state["shockwaves"].append({"x": ship["x"], "y": ship["y"], "r": 14.0, "max_r": 250.0, "color": "#34d399"})
+        burst(ship["x"], ship["y"], "#34d399", count=20, speed=230.0)
+        add_popup(ship["x"], ship["y"] - 22.0, "SHOCKWAVE", "#34d399")
+        if not reduced_motion:
+            state["shake"] = max(state["shake"], 5.5)
+        synth.pulse()
+        for hz in state["hazards"]:
+            dx = hz["x"] - ship["x"]
+            dy = hz["y"] - ship["y"]
+            d = math.hypot(dx, dy)
+            if 1.0 < d < 270.0:
+                force = (270.0 - d) * 1.9
+                hz["vx"] += (dx / d) * force
+                hz["vy"] += (dy / d) * force
+        for p in state["ambient"]:
+            dx = p["x"] - ship["x"]
+            dy = p["y"] - ship["y"]
+            d = math.hypot(dx, dy)
+            if 1.0 < d < 260.0:
+                force = (260.0 - d) * 2.1
+                p["vx"] += (dx / d) * force
+                p["vy"] += (dy / d) * force
+
+    async def start_run():
+        state["score"] = 0
+        state["combo"] = 1
+        state["max_combo"] = 1
+        state["combo_timer"] = 0.0
+        state["sector"] = 1
+        state["pulse_cd"] = 0.0
+        state["particles"] = []
+        state["shockwaves"] = []
+        state["popups"] = []
+        seed_default_entities()
+        if not state["ambient"]:
+            init_ambient_swarm()
+        state["mode"] = "PLAYING"
+        update_overlays()
+        sync_hud()
+        synth.ensure()
+        synth.wave_clear()
+        await apply_worker_sector(1, heavy=False)
+
+    def end_run():
+        state["mode"] = "GAME_OVER"
+        if state["score"] > state["best_score"]:
+            state["best_score"] = state["score"]
+            save(BEST_SCORE_KEY, state["best_score"])
+        if state["sector"] > state["best_wave"]:
+            state["best_wave"] = state["sector"]
+            save(BEST_WAVE_KEY, state["best_wave"])
+        overScore.text = f"{state['score']:,}"
+        overCombo.text = f"{state['max_combo']}x"
+        overWaves.text = str(state["sector"])
+        sync_hud()
+        update_overlays()
+        synth.crash()
+
+    # Step & physics simulation
+    def step_physics(dt):
+        w, h = state["width"], state["height"]
+        grav_base = DIFFICULTIES[state["diff"]]["grav"]
+        state["time"] += dt
+        if state["shake"] > 0.0:
+            state["shake"] = max(0.0, state["shake"] - dt * 18.0)
+
+        for p in state["ambient"]:
+            for well in state["wells"]:
+                dx = well["x"] - p["x"]
+                dy = well["y"] - p["y"]
+                d2 = max(480.0, dx * dx + dy * dy)
+                f = (grav_base * 0.45 * well["polarity"] * well["strength"]) / d2
+                d = math.sqrt(d2)
+                p["vx"] += (dx / d) * f * dt
+                p["vy"] += (dy / d) * f * dt
+                p["vx"] += (-dy / d) * 18.0 * well["polarity"] * dt
+                p["vy"] += (dx / d) * 18.0 * well["polarity"] * dt
+            p["vx"] *= (1.0 - min(0.35, dt * 0.55))
+            p["vy"] *= (1.0 - min(0.35, dt * 0.55))
+            p["x"] = (p["x"] + p["vx"] * dt) % w
+            p["y"] = (p["y"] + p["vy"] * dt) % h
+
+        alive_parts = []
+        for pt in state["particles"]:
+            pt["life"] -= dt
+            if pt["life"] > 0.0:
+                pt["x"] += pt["vx"] * dt
+                pt["y"] += pt["vy"] * dt
+                pt["vx"] *= 0.96
+                pt["vy"] *= 0.96
+                alive_parts.append(pt)
+        state["particles"] = alive_parts
+
+        alive_waves = []
+        for sw in state["shockwaves"]:
+            sw["r"] += dt * 460.0
+            if sw["r"] < sw["max_r"]:
+                alive_waves.append(sw)
+        state["shockwaves"] = alive_waves
+
+        alive_pops = []
+        for pp in state["popups"]:
+            pp["life"] -= dt
+            pp["y"] -= dt * 28.0
+            if pp["life"] > 0.0:
+                alive_pops.append(pp)
+        state["popups"] = alive_pops
+
+        if state["mode"] != "PLAYING":
+            return
+
+        if state["pulse_cd"] > 0.0:
+            state["pulse_cd"] = max(0.0, state["pulse_cd"] - dt)
+            pulseBtn.text = "Shockwave (Space)" if state["pulse_cd"] <= 0.0 else f"Recharging {state['pulse_cd']:.1f}s"
+            pulseBtn.disabled = state["pulse_cd"] > 0.0
+
+        if state["combo_timer"] > 0.0:
+            state["combo_timer"] -= dt
+            if state["combo_timer"] <= 0.0:
+                state["combo"] = 1
+                sync_hud()
+
+        ship = state["ship"]
+        if ship["invuln"] > 0.0:
+            ship["invuln"] = max(0.0, ship["invuln"] - dt)
+
+        ax = 0.0
+        ay = 0.0
+        keys = state["keys"]
+        if "ArrowLeft" in keys or "KeyA" in keys: ax -= 1.0
+        if "ArrowRight" in keys or "KeyD" in keys: ax += 1.0
+        if "ArrowUp" in keys or "KeyW" in keys: ay -= 1.0
+        if "ArrowDown" in keys or "KeyS" in keys: ay += 1.0
+
+        if ax != 0.0 or ay != 0.0:
+            mag = math.hypot(ax, ay)
+            ship["vx"] += (ax / mag) * 860.0 * dt
+            ship["vy"] += (ay / mag) * 860.0 * dt
+        elif state["pointer_active"]:
+            dx = state["pointer_x"] - ship["x"]
+            dy = state["pointer_y"] - ship["y"]
+            dist = math.hypot(dx, dy)
+            if dist > 6.0:
+                pull = min(1.0, dist / 95.0)
+                ship["vx"] += (dx / dist) * 920.0 * pull * dt
+                ship["vy"] += (dy / dist) * 920.0 * pull * dt
+
+        for well in state["wells"]:
+            dx = well["x"] - ship["x"]
+            dy = well["y"] - ship["y"]
+            d2 = max(900.0, dx * dx + dy * dy)
+            f = (grav_base * 0.25 * well["polarity"] * well["strength"]) / d2
+            d = math.sqrt(d2)
+            ship["vx"] += (dx / d) * f * dt
+            ship["vy"] += (dy / d) * f * dt
+
+        ship["vx"] *= (1.0 - min(0.5, dt * 3.1))
+        ship["vy"] *= (1.0 - min(0.5, dt * 3.1))
+        spd = math.hypot(ship["vx"], ship["vy"])
+        if spd > 460.0:
+            ship["vx"] = (ship["vx"] / spd) * 460.0
+            ship["vy"] = (ship["vy"] / spd) * 460.0
+
+        ship["x"] += ship["vx"] * dt
+        ship["y"] += ship["vy"] * dt
+        if ship["x"] < 16.0:
+            ship["x"] = 16.0; ship["vx"] = abs(ship["vx"]) * 0.6
+        elif ship["x"] > w - 16.0:
+            ship["x"] = w - 16.0; ship["vx"] = -abs(ship["vx"]) * 0.6
+        if ship["y"] < 16.0:
+            ship["y"] = 16.0; ship["vy"] = abs(ship["vy"]) * 0.6
+        elif ship["y"] > h - 16.0:
+            ship["y"] = h - 16.0; ship["vy"] = -abs(ship["vy"]) * 0.6
+
+        ship["trail"].append((ship["x"], ship["y"]))
+        if len(ship["trail"]) > 22:
+            ship["trail"].pop(0)
+
+        kept_cores = []
+        for c in state["cores"]:
+            c["pulse"] += dt * 4.0
+            for well in state["wells"]:
+                dx = well["x"] - c["x"]
+                dy = well["y"] - c["y"]
+                d2 = max(1200.0, dx * dx + dy * dy)
+                f = (grav_base * 0.18 * well["polarity"] * well["strength"]) / d2
+                d = math.sqrt(d2)
+                c["vx"] += (dx / d) * f * dt
+                c["vy"] += (dy / d) * f * dt
+            c["x"] += c["vx"] * dt
+            c["y"] += c["vy"] * dt
+            if c["x"] < 20.0 or c["x"] > w - 20.0: c["vx"] *= -1.0; c["x"] = max(20.0, min(w - 20.0, c["x"]))
+            if c["y"] < 20.0 or c["y"] > h - 20.0: c["vy"] *= -1.0; c["y"] = max(20.0, min(h - 20.0, c["y"]))
+
+            if math.hypot(c["x"] - ship["x"], c["y"] - ship["y"]) < 26.0:
+                pts = 25 * state["combo"]
+                state["score"] += pts
+                state["combo"] = min(12, state["combo"] + 1)
+                state["max_combo"] = max(state["max_combo"], state["combo"])
+                state["combo_timer"] = 3.2
+                if state["score"] > state["best_score"]:
+                    state["best_score"] = state["score"]
+                    save(BEST_SCORE_KEY, state["best_score"])
+                burst(c["x"], c["y"], "#34d399", count=16, speed=200.0)
+                add_popup(c["x"], c["y"] - 10.0, f"+{pts} · {state['combo']}x", "#34d399")
+                synth.collect(state["combo"])
+                sync_hud()
+            else:
+                kept_cores.append(c)
+        state["cores"] = kept_cores
+
+        while len(state["cores"]) < 5:
+            spawn_core()
+
+        next_sector = 1 + (state["score"] // 250)
+        if next_sector > state["sector"]:
+            state["sector"] = next_sector
+            _spawn(apply_worker_sector(next_sector, heavy=False))
+
+        if state["play_kind"] != "arcade":
+            return
+
+        for hz in state["hazards"]:
+            for well in state["wells"]:
+                dx = well["x"] - hz["x"]
+                dy = well["y"] - hz["y"]
+                d2 = max(1400.0, dx * dx + dy * dy)
+                f = (grav_base * 0.35 * well["polarity"] * well["strength"]) / d2
+                d = math.sqrt(d2)
+                hz["vx"] += (dx / d) * f * dt
+                hz["vy"] += (dy / d) * f * dt
+            spd_h = math.hypot(hz["vx"], hz["vy"])
+            max_hs = 230.0 * DIFFICULTIES[state["diff"]]["hazard_speed"]
+            if spd_h > max_hs:
+                hz["vx"] = (hz["vx"] / spd_h) * max_hs
+                hz["vy"] = (hz["vy"] / spd_h) * max_hs
+            hz["x"] += hz["vx"] * dt
+            hz["y"] += hz["vy"] * dt
+            if hz["x"] < 16.0 or hz["x"] > w - 16.0: hz["vx"] *= -1.0; hz["x"] = max(16.0, min(w - 16.0, hz["x"]))
+            if hz["y"] < 16.0 or hz["y"] > h - 16.0: hz["vy"] *= -1.0; hz["y"] = max(16.0, min(h - 16.0, hz["y"]))
+
+            if ship["invuln"] <= 0.0 and math.hypot(hz["x"] - ship["x"], hz["y"] - ship["y"]) < (hz["r"] + 10.5):
+                burst(ship["x"], ship["y"], "#ef4444", count=28, speed=260.0)
+                if not reduced_motion:
+                    state["shake"] = 10.0
+                end_run()
+                return
+
+    # Fast batched vector rendering
+    def render_scene():
+        w, h, dpr = state["width"], state["height"], state["dpr"]
+        ctx.save()
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+
+        if state["shake"] > 0.1 and not reduced_motion:
+            ctx.translate((random.random() - 0.5) * state["shake"], (random.random() - 0.5) * state["shake"])
+
+        ctx.fillStyle = "#060911"
+        ctx.fillRect(0, 0, w, h)
+
+        # Distant starfield (single-call fillRect batching)
+        ctx.fillStyle = "rgba(148, 163, 184, 0.36)"
+        for s in state["stars"]:
+            sz = s["r"]
+            ctx.fillRect(s["x"], s["y"], sz, sz)
+
+        # Gravity-warped spacetime grid (batched into one path)
+        step = 68.0
+        ctx.strokeStyle = "rgba(59, 130, 246, 0.11)"
+        ctx.lineWidth = 1.0
+        wells = state["wells"]
+
+        def warp(gx, gy):
+            ox, oy = gx, gy
+            for wl in wells:
+                dx = wl["x"] - gx
+                dy = wl["y"] - gy
+                d2 = dx * dx + dy * dy + 2800.0
+                pull = (2400.0 * wl["polarity"]) / d2
+                ox += dx * pull
+                oy += dy * pull
+            return ox, oy
+
+        cols = int(w // step) + 2
+        rows = int(h // step) + 2
+        ctx.beginPath()
+        for c in range(cols):
+            gx = c * step
+            for r in range(rows):
+                wx, wy = warp(gx, r * step)
+                if r == 0: ctx.moveTo(wx, wy)
+                else: ctx.lineTo(wx, wy)
+        for r in range(rows):
+            gy = r * step
+            for c in range(cols):
+                wx, wy = warp(c * step, gy)
+                if c == 0: ctx.moveTo(wx, wy)
+                else: ctx.lineTo(wx, wy)
+        ctx.stroke()
+
+        # Ambient particle swarm (fillRect is ~10x faster than individual arc FFI calls)
+        ctx.globalAlpha = 0.65
+        for p in state["ambient"]:
+            ctx.fillStyle = p["color"]
+            sz = p["size"]
+            ctx.fillRect(p["x"] - sz * 0.5, p["y"] - sz * 0.5, sz, sz)
+        ctx.globalAlpha = 1.0
+
+        # Gravity wells
+        for wl in wells:
+            r = 16.0 + math.sin(state["time"] * 3.2) * 2.5
+            col = "#3b82f6" if wl["polarity"] > 0 else "#f59e0b"
+            ctx.strokeStyle = col
+            ctx.lineWidth = 2.0
+            ctx.beginPath()
+            ctx.arc(wl["x"], wl["y"], r, 0, math.tau)
+            ctx.stroke()
+            ctx.fillStyle = col
+            ctx.globalAlpha = 0.18
+            ctx.beginPath()
+            ctx.arc(wl["x"], wl["y"], r * 2.1, 0, math.tau)
+            ctx.fill()
+            ctx.globalAlpha = 1.0
+
+        # Expanding shockwaves
+        for sw in state["shockwaves"]:
+            alpha = max(0.0, 1.0 - (sw["r"] / sw["max_r"]))
+            ctx.strokeStyle = sw["color"]
+            ctx.globalAlpha = alpha * 0.78
+            ctx.lineWidth = 2.6
+            ctx.beginPath()
+            ctx.arc(sw["x"], sw["y"], sw["r"], 0, math.tau)
+            ctx.stroke()
+        ctx.globalAlpha = 1.0
+
+        # Energy cores + rotating halo
+        for c in state["cores"]:
+            rad = 8.0 + math.sin(c["pulse"]) * 1.5
+            ctx.fillStyle = "#10b981"
+            ctx.beginPath()
+            ctx.arc(c["x"], c["y"], rad, 0, math.tau)
+            ctx.fill()
+            ctx.strokeStyle = "#a7f3d0"
+            ctx.lineWidth = 1.6
+            ctx.beginPath()
+            ctx.arc(c["x"], c["y"], rad + 4.5, 0, math.tau)
+            ctx.stroke()
+
+        # Hazards
+        if state["play_kind"] == "arcade":
+            for hz in state["hazards"]:
+                ctx.fillStyle = "#ef4444"
+                ctx.beginPath()
+                ctx.arc(hz["x"], hz["y"], hz["r"], 0, math.tau)
+                ctx.fill()
+                ctx.strokeStyle = "#fca5a5"
+                ctx.lineWidth = 1.5
+                ctx.beginPath()
+                ctx.arc(hz["x"], hz["y"], hz["r"] + 3.5, 0, math.tau)
+                ctx.stroke()
+
+        # Burst particles
+        for pt in state["particles"]:
+            ctx.fillStyle = pt["color"]
+            ctx.globalAlpha = max(0.0, pt["life"] / pt["max_life"])
+            sz = pt["size"]
+            ctx.fillRect(pt["x"] - sz * 0.5, pt["y"] - sz * 0.5, sz, sz)
+        ctx.globalAlpha = 1.0
+
+        # Player craft + proximity tether + smooth polyline trail
+        if state["mode"] in ("PLAYING", "PAUSED"):
+            ship = state["ship"]
+            nearest = None
+            best_d = 175.0
+            for c in state["cores"]:
+                d = math.hypot(c["x"] - ship["x"], c["y"] - ship["y"])
+                if d < best_d:
+                    best_d = d
+                    nearest = c
+            if nearest is not None:
+                ctx.strokeStyle = "rgba(52, 211, 153, 0.28)"
+                ctx.lineWidth = 1.4
+                ctx.beginPath()
+                ctx.moveTo(ship["x"], ship["y"])
+                ctx.lineTo(nearest["x"], nearest["y"])
+                ctx.stroke()
+
+            trail = ship["trail"]
+            if len(trail) > 1:
+                ctx.strokeStyle = "rgba(96, 165, 250, 0.55)"
+                ctx.lineWidth = 3.0
+                ctx.beginPath()
+                ctx.moveTo(trail[0][0], trail[0][1])
+                for pt in trail[1:]:
+                    ctx.lineTo(pt[0], pt[1])
+                ctx.stroke()
+
+            ang = math.atan2(ship["vy"], ship["vx"]) if math.hypot(ship["vx"], ship["vy"]) > 8.0 else 0.0
+            ctx.save()
+            ctx.translate(ship["x"], ship["y"])
+            ctx.rotate(ang)
+            if ship["invuln"] > 0.0 and int(state["time"] * 12) % 2 == 0:
+                ctx.globalAlpha = 0.5
+            ctx.fillStyle = "#eef3fc"
+            ctx.strokeStyle = "#60a5fa"
+            ctx.lineWidth = 2.0
+            ctx.beginPath()
+            ctx.moveTo(14.0, 0.0)
+            ctx.lineTo(-10.0, 8.5)
+            ctx.lineTo(-5.0, 0.0)
+            ctx.lineTo(-10.0, -8.5)
+            ctx.closePath()
+            ctx.fill()
+            ctx.stroke()
+            ctx.restore()
+
+        # Floating score / sector callouts
+        if state["popups"]:
+            ctx.font = "600 13px 'JetBrains Mono', monospace"
+            ctx.textAlign = "center"
+            for pp in state["popups"]:
+                ctx.globalAlpha = max(0.0, pp["life"] / pp["max_life"])
+                ctx.fillStyle = pp["color"]
+                ctx.fillText(pp["text"], pp["x"], pp["y"])
+            ctx.globalAlpha = 1.0
+
+        ctx.restore()
+
+    _last_ts = None
+    _loop_active = True
+
+    def ensure_loop():
+        global _loop_active, _last_ts
+        if not _loop_active:
+            _loop_active = True
+            _last_ts = None
+            js.requestAnimationFrame(_raf_proxy)
+
+    def frame_loop(ts):
+        global _last_ts, _loop_active
+        ts = float(ts) / 1000.0
+        if _last_ts is None:
+            _last_ts = ts
+        dt = min(0.05, max(0.001, ts - _last_ts))
+        _last_ts = ts
+        step_physics(dt)
+        render_scene()
+        if state["mode"] == "PAUSED":
+            _loop_active = False
+            return
+        js.requestAnimationFrame(_raf_proxy)
+
+    _raf_proxy = create_proxy(frame_loop)
+
+    # Wire UI controls with 2.7 @on decorators
+    def set_mode_choice(kind):
+        state["play_kind"] = kind
+        modeArcadeBtn.toggle_class("active", kind == "arcade")
+        modeSandboxBtn.toggle_class("active", kind == "sandbox")
+
+    def set_diff_choice(d):
+        state["diff"] = d
+        diffChillBtn.toggle_class("active", d == "drift")
+        diffClassicBtn.toggle_class("active", d == "orbital")
+        diffOverdriveBtn.toggle_class("active", d == "singularity")
+
+    @on(modeArcadeBtn)
+    def _pick_arcade(): set_mode_choice("arcade")
+
+    @on(modeSandboxBtn)
+    def _pick_sandbox(): set_mode_choice("sandbox")
+
+    @on(diffChillBtn)
+    def _pick_drift(): set_diff_choice("drift")
+
+    @on(diffClassicBtn)
+    def _pick_orbital(): set_diff_choice("orbital")
+
+    @on(diffOverdriveBtn)
+    def _pick_sing(): set_diff_choice("singularity")
+
+    @on(startBtn)
+    async def _on_start():
+        ensure_loop()
+        await start_run()
+
+    @on(playAgainBtn)
+    async def _on_again():
+        ensure_loop()
+        await start_run()
+
+    @on(resumeBtn)
+    def _on_resume():
+        if state["mode"] == "PAUSED":
+            state["mode"] = "PLAYING"
+            update_overlays()
+            ensure_loop()
+
+    @on(pauseBtn)
+    def _on_pause_btn():
+        if state["mode"] == "PLAYING":
+            state["mode"] = "PAUSED"
+            update_overlays()
+        elif state["mode"] == "PAUSED":
+            state["mode"] = "PLAYING"
+            update_overlays()
+            ensure_loop()
+
+    @on(menuBtn)
+    def _on_menu():
+        state["mode"] = "TITLE_MENU"
+        update_overlays()
+        ensure_loop()
+
+    @on(backTitleBtn)
+    def _on_back_title():
+        state["mode"] = "TITLE_MENU"
+        update_overlays()
+        ensure_loop()
+
+    @on(soundBtn)
+    def _on_sound():
+        synth.muted = not synth.muted
+        save(MUTE_KEY, synth.muted)
+        sync_sound_btn()
+
+    @on(pulseBtn)
+    def _on_pulse_click(): trigger_pulse()
+
+    @on(addWellBtn)
+    def _on_add_well():
+        w, h = state["width"], state["height"]
+        pol = 1 if len(state["wells"]) % 2 == 0 else -1
+        state["wells"].append({
+            "x": 90.0 + random.random() * max(100.0, w - 180.0),
+            "y": 90.0 + random.random() * max(100.0, h - 180.0),
+            "polarity": pol,
+            "strength": 1.1,
+        })
+        synth.collect(len(state["wells"]))
+
+    @on(clearWellsBtn)
+    def _on_clear_wells():
+        w, h = state["width"], state["height"]
+        state["wells"] = [{"x": w * 0.5, "y": h * 0.5, "polarity": 1, "strength": 1.0}]
+
+    @on(workerRaceBtn)
+    async def _on_worker_race():
+        state["sector"] += 1
+        await apply_worker_sector(state["sector"], heavy=True)
+
+    # Canvas pointer steering + sandbox well placement
+    @on(arenaCanvas, "pointerdown")
+    def _ptr_down(ev):
+        rect = arenaCanvas._obj.getBoundingClientRect()
+        px = float(ev.get("x", ev.get("clientX", 0))) - float(rect.left)
+        py = float(ev.get("y", ev.get("clientY", 0))) - float(rect.top)
+        state["pointer_active"] = True
+        state["pointer_x"] = px
+        state["pointer_y"] = py
+        if state["mode"] == "PLAYING" and state["play_kind"] == "sandbox":
+            pol = -1 if ev.get("button", 0) == 2 else 1
+            state["wells"].append({"x": px, "y": py, "polarity": pol, "strength": 1.15})
+            if len(state["wells"]) > 6:
+                state["wells"].pop(0)
+            burst(px, py, "#60a5fa", count=10, speed=140.0)
+            synth.collect(2)
+
+    @on(arenaCanvas, "pointermove")
+    def _ptr_move(ev):
+        rect = arenaCanvas._obj.getBoundingClientRect()
+        state["pointer_x"] = float(ev.get("x", ev.get("clientX", 0))) - float(rect.left)
+        state["pointer_y"] = float(ev.get("y", ev.get("clientY", 0))) - float(rect.top)
+
+    @on(arenaCanvas, "pointerup")
+    def _ptr_up(_):
+        state["pointer_active"] = False
+
+    @on(arenaCanvas, "pointercancel")
+    def _ptr_cancel(_):
+        state["pointer_active"] = False
+
+    def _on_keydown(ev):
+        code = str(ev.code or "")
+        if code in ("ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"):
+            try: ev.preventDefault()
+            except Exception: pass
+        state["keys"].add(code)
+        if code == "Space":
+            trigger_pulse()
+        elif code in ("KeyP", "Escape"):
+            if state["mode"] == "PLAYING":
+                state["mode"] = "PAUSED"
+                update_overlays()
+            elif state["mode"] == "PAUSED":
+                state["mode"] = "PLAYING"
+                update_overlays()
+                ensure_loop()
+
+    def _on_keyup(ev):
+        state["keys"].discard(str(ev.code or ""))
+
+    js.window.addEventListener("keydown", create_proxy(_on_keydown))
+    js.window.addEventListener("keyup", create_proxy(_on_keyup))
+    js.window.addEventListener("resize", create_proxy(resize_canvas))
+
+    resize_canvas()
+    init_ambient_swarm()
+    seed_default_entities()
+    sync_sound_btn()
+    sync_hud()
+    update_overlays()
+    js.requestAnimationFrame(_raf_proxy)
+  </py>
+</body>
+</html>
