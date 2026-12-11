@@ -9,7 +9,7 @@
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/15994/badge)](https://www.bestpractices.dev/projects/15994)
 
 ---
-[English (英语)](README.md) | [日本語 (日本人)](README_ja.md) | [Deutsch (德语)](README_de.md) | 简体中文
+[English (英语)](README.md) | [日本語 (日语)](README_ja.md) | [Deutsch (德语)](README_de.md) | 简体中文
 ---
 # Pytml 实际应用演示
 
@@ -17,8 +17,8 @@
 ---
 **零配置，在浏览器中运行 Python——无需服务器，只需一个 script 标签。**
 
-Pytml 2.6 是一个基于 **Pyodide 314.0.7** 的轻量级 JavaScript 桥接库。你可以直接在 HTML 中编写 Python,操作普通的 DOM 元素,并使用 2.6 运行时支持的简易编号式 UI 语法。
-在 Pytml 2.6 中,启动时会自动注入 `pytml` 辅助模块,Game Kit（`pytml.game`）已内置并在首次使用时延迟编译。
+Pytml 2.7 是一个支持 **Pyodide 314.0.7** 与 **MicroPython 1.26.0** 双引擎的轻量级 JavaScript 桥接库（含 VFS 文件挂载、双向 Web Worker、依赖管理与内置 Game Kit，gzip 仅 ~47 KB / 压缩版 ~172 KB）。它既适合 3 行代码的快速演示，也能直接用于生产级客户端 Web 应用：支持 `<py fast>` 极速冷启动、`files="..."`/`await mount(...)` 零配置虚拟文件系统、双向 `<py worker>` 后台线程（实时 UI/`progress()` 与自动 `SharedArrayBuffer`）、`packages="..."` 声明依赖、`read_file()`/`download()` 文件读写、`@on_error` 异常捕获以及 `<py sealed>` / `<py secure>` 安全隔离。
+Pytml 2.7 **100% 向后兼容**所有 2.6 API，并内置按需延迟编译的 Game Kit（`pytml.game`）。
 
 > **Pyodide 官方相关项目。感谢 Pyodide 团队的支持!**  
 > **收录于 [Python 周刊第 772 期](https://www.pythonweekly.com/p/python-weekly-issue-772-november-19-2026)!**
@@ -32,126 +32,68 @@ Pytml 2.6 是一个基于 **Pyodide 314.0.7** 的轻量级 JavaScript 桥接库�
 <script src="https://pytml.vercel.app/pytml.js"></script>
 ```
 
-然后编写 Python:
+然后编写简洁的初学者语法:
 
 ```html
 <py>
-print("Hello, world!")
-name = input("Your name? ")
-print(f"Hi {name}!")
+  <txt id="name">你的名字</txt>
+  <btn id="go">打招呼</btn>
+  <out id="msg"></out>
+
+  @on(go)
+  def greet():
+      say(f"你好，{name.value}！", to=msg)
 </py>
 ```
 
-`<py>` 标签中的内容会作为 Python 代码运行。`print()` 的输出会显示在页面上,`input()` 则以浏览器输入的方式工作。
+## Pytml 2.7.0 新特性
 
-## Pytml 2.6 UI 语法
+### 1. 更简单的初学者语法（完整保留 2.6 全部功能）
+- **事件装饰器**: `@on(btn)`、`@on(input_el)`、`@on(form)` 或 `@btn.click`，支持 0 参数或 1 参数处理函数。
+- **命名内联标签**: `<btn id="...">`、`<txt id="...">`、`<num id="...">`、`<slider id="...">`、`<out id="...">`、`<box id="...">`（同时继续支持 `<btn1>`、`<input1>`、`<txt1>`）。
+- **秒级定时器**: `@every(1)` 和 `@after(2.5)`，并支持 `.stop()`。
+- **便捷辅助函数**: `el.num`、`el.show()`、`el.hide()`、`el.toggle()`、`el.css(...)`、`say(..., to=...)`、`ask()`、`save()` / `load()` / `forget()`、`fetch_json()`、`post_json()`。
+- **自动去缩进**: HTML 中带缩进的 `<py>` 代码块可直接运行，不会报错。
 
-在 `<pyN>` 块(如 `<py1>`、`<py2>`)内,Pytml 2.6 能识别如下带编号的 UI 标签:
+详见 [docs/BEGINNER_GUIDE.md](docs/BEGINNER_GUIDE.md)。
 
-```html
-<py1>
+### 2. 安全代码选项与无服务器密封包
+无需将外部 Python 源码暴露给页面脚本或“查看网页源代码”，即可安全收发数据与计算结果:
 
-<btn1>1</btn1>
-<btn2>2</btn2>
-<txt1>
+- **密封 Python 模块（`<py sealed="logic.py">`）**: 隔离客户端辅助模块并避免直接暴露原始 `.py` 源码。在 Vercel/Node 环境中，`/api/seal` 会拦截直接访问 `/logic.py`（返回 `403`）；在 GitHub Pages / Netlify Git 推送时可通过内置工作流自动打包并剔除明文 `.py`；若使用纯拖放静态压缩包托管，可通过 [**无命令行浏览器封装器**](/seal.html)（或 `npm run seal -- page.html --strip`）打包:
+  ```html
+  <py id="logic" sealed="logic.py"></py>
+  <py>
+    res = await logic.format_greeting("Ada")
+    print(res)
+  </py>
+  ```
+- **远程安全端点模式（`<py secure="...">`）**: 将真实身份验证、API 密钥和敏感服务端逻辑完全留在服务器端，浏览器只交换 JSON 数据:
+  ```html
+  <py id="vault" secure="/api/secure"></py>
+  <py>
+    res = await vault.verify_promo(code="PYTML27")
+  </py>
+  ```
+  *(安全边界提示: 切勿将密码、登录校验或 API 密钥放入无口令的客户端包中——请使用 `<py secure="...">` 服务端接口，或由用户现场输入 PBKDF2 口令解密。)*
 
-def show(e):
-    print("You clicked a button")
+详见 [docs/SECURE_CODE.md](docs/SECURE_CODE.md)。
 
-btn1.on("click", show)
+## 经典编号 UI、软件包与本地文件
 
-</py1>
-```
-
-- `<btnN>` 会变成真正的 `<button id="btnN">`。
-- `<inputN>` 和 `<txtN>` 会变成真正的文本输入框。
-- 在源代码传给 Pyodide 之前,Python 的缩进会被保留。
-- 生成的元素可以通过 ID 访问(上例中通过 `btn1.on("click", show)` 为 `btn1` 绑定了点击事件)。
-
-## 普通 HTML + Python
-
-普通 HTML 元素的 ID 可以直接在 Python 中使用:
-
-```html
-<button id="hello">Click me</button>
-<p id="result"></p>
-
-<py>
-def hello(event):
-    result.text = "Hello from Python!"
-
-hello.on("click", hello)
-</py>
-```
-
-HTML 元素的 `id` 会在 Python 中成为同名变量。修改文本使用 `.text`,注册事件使用 `.on("事件名", 函数)`。
-
-## 软件包
-
-Pytml 保留了 Pyodide 的软件包工作流程,包括 `micropip`:
-
-```python
-import micropip
-await micropip.install("numpy")
-
-import numpy as np
-print(np.mean([1, 2, 3]))
-```
-
-Pyodide 环境中可用的软件包都可以在 Pytml 中使用,包括 NumPy、pandas 和 Matplotlib 等常见的科学计算包。
-
-## 多个程序
-
-`<py1>`、`<py2>`、`<py3>` 等是**标识符**,而不是文件名。**具有相同标识符的块属于同一个程序**:
-
-```html
-<py1>
-x = 10
-</py1>
-
-<py1>
-print(x)
-</py1>
-
-<py2>
-print("Another program")
-</py2>
-```
-
-在上面的示例中,两个 `<py1>` 块属于同一个程序,因此第二个块可以使用第一个块中定义的 `x`。`<py2>` 则作为独立的另一个程序运行。
-
-## 本地文件
-
-当 Python 代码以内联方式编写时,Pytml 支持通过 `file://` 直接打开的本地 HTML 文件:
-
-```html
-<script src="https://pytml.vercel.app/pytml.js"></script>
-
-<py>
-print("Hello from a local file!")
-</py>
-```
-
-这种情况下不需要 Python Web 服务器。你也可以使用 `pytml.js` 的本地副本配合 `file://`,只需将 script 的 src 改为 `./pytml.js`。
-
-注意:由于浏览器的安全限制,普通的浏览器 JavaScript 无法通过 `file://` 获取 `<py src="app.py">` 这样的相对路径外部 Python 文件。此时请使用内联 Python,或使用 HTTPS 的 Python 源 URL。
-
-可直接打开的示例请参见 `local-file-test.html`。
+原有的 `<py1>`、`<btn1>`、`micropip`（NumPy、pandas、Matplotlib）、`<py isolated>` 以及 `file://` 本地运行均完全保留。
 
 ## 功能特性
 
-- 零配置——只需一个 script 标签
-- 在 HTML 中编写 Python
-- DOM 交互
-- 浏览器中的 `input()`
-- 带编号的内联 UI 控件
-- 鼠标、指针、触摸、键盘和滚动事件
-- 摇杆和游戏手柄辅助功能
-- Canvas、音频和视频辅助功能
-- 剪贴板、存储、下载和全屏辅助功能
-- 通过 `micropip` 支持软件包
-- 通过 Pyodide 环境支持 NumPy、pandas 和 Matplotlib
-- 隐私优先的客户端执行(代码在用户的浏览器中运行)
+- 零配置——只需一个 script 标签（无需 `py-config` TOML 文件）
+- 双引擎支持：完整版 **Pyodide 314.0.7** + 秒开级 **MicroPython（`<py fast>`）**
+- 通过 `files="..."` 或 `await mount(...)` 零配置挂载多文件 VFS
+- 双向 `<py worker>` 后台线程（无需 COOP/COEP 响应头即可实时更新 UI/`progress()`，并支持自动 `SharedArrayBuffer`）
+- 更适合初学者的 `@on`、`@every`、`say()`、`ask()`、`save()`/`load()`
+- 编号及命名式内联 UI 控件
+- 无服务器加密 `.pysec` 密封包（`<py sealed="...">`）与远程安全桥接（`<py secure="...">`）
+- Game Kit（`pytml.game`）：Canvas、循环、手柄、音效与排行榜
+- 通过 `packages="..."`、`await install(...)` 与 `micropip` 支持科学计算库
 
 ## 链接
 
@@ -165,15 +107,6 @@ GitHub → https://github.com/NodeX-AR/Pytml
 
 Pytml 基于 Apache 2.0 许可证开源。
 
-## 支持
-
-**如果你觉得 Pytml 有用,欢迎在 GitHub 上给它点个 Star!**
-
 ## 安全说明
 
-Pytml 默认使用 `element.text`,它采用浏览器的 `textContent` API。这意味着它能 100% 防御***跨站脚本(XSS)攻击***。
-如果你必须使用 `element.html` 来渲染原始 HTML,切勿将不受信任的用户输入直接传入。请先使用内置的 `pytml.escape()` 辅助函数对输入进行转义处理。
-
----
-
-补充说明:原 README 中“普通 HTML + Python”的示例里,函数名和元素 ID 都叫 `hello`。实际使用时,建议把函数改名为 `on_hello` 等,以避免命名冲突。
+Pytml 默认使用 `element.text`（`textContent` API），可防御 XSS 攻击。如使用 `element.html`，请先通过 `pytml.escape()` 对用户输入进行转义。

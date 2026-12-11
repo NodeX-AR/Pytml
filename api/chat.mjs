@@ -91,9 +91,12 @@ Key facts about Pytml:
 - Always check for latest version !
 - Project made and maintained by Aswanth R
 
-Latest update - Pytml V2.6.0:
-- In this version now pytml can control html and has many game helpers
-- If you ever had making any thing with pytml refer https://github.com/nodex-ar/pytml/examples .It has examples for many uses with which you can get an idea about the usage of pytml!
+Latest update - Pytml V2.7.0 (~172 KB minified / ~47 KB gzipped, including dual Pyodide + MicroPython engines, VFS mounting, two-way Web Workers, package loader & Game Kit):
+- Dual-Engine & Production + Beginner ready: add <py fast> or data-runtime="micropython" for instant ~200 KB MicroPython WASM boot (or mix <py fast> UI with Pyodide compute), mount helper modules/datasets with zero TOML via files="helpers.py, data.csv" or await mount(...), run two-way off-thread workers via <py id="engine" worker> (with live ui.*, progress(), @engine.on("progress"), zero required COOP/COEP headers + auto SharedArrayBuffer), declare PyPI wheels via <py packages="numpy, pandas"> or <script data-packages="..."> or await install(...), handle browser files via read_file() / download(), read URL params(), copy via copy_text(), and catch errors via @on_error.
+- Simpler beginner syntax (100% backward compatible with 2.6): @on(btn), @btn.click, @every(seconds), @after(seconds), say(), ask(), save()/load(), .num/.css/.show/.hide, and named inline UI tags (<btn id="...">, <txt id="...">, <out id="...">, <num id="...">, <slider id="...">, <box id="...">).
+- Sealed Code (<py id="logic" sealed="logic.py">): isolates client modules in a separate namespace and keeps raw .py off static/Vercel hosts (403 on direct GET via /api/seal, auto-strip Git workflow, or /seal.html ZIP packer). Supports optional user-entered PBKDF2 passphrase (sealed(url, key=...)). Never place passwords, auth checks, or secrets inside un-passphrased client bundles — use <py secure> instead.
+- Remote Secure Code (<py secure="/api/secure"> or secure(url)) connects client Python to external Python/API endpoints so real authentication, paid API keys, and server logic never touch the browser.
+- If you ever need examples, refer to https://github.com/nodex-ar/pytml/tree/main/examples!
 
 About the creator – Aswanth R:
 - Full name: Aswanth R

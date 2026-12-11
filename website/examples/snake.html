@@ -1,0 +1,1374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Snake — Classic Full-Frame Pytml Game</title>
+  <meta name="description" content="Play Classic Snake full-frame in your browser, powered entirely by Python in HTML with Pytml." />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <script src="https://pytml.vercel.app/pytml.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #080d0b;
+      --surface: #0f1814;
+      --surface-elevated: #16231d;
+      --fg: #f0f5f2;
+      --muted: #93a89d;
+      --dim: #5c7066;
+      --accent: #10b981;
+      --accent-bright: #34d399;
+      --amber: #f59e0b;
+      --crimson: #ef4444;
+      --line: rgba(147, 168, 157, 0.16);
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    /* ─── TOP BAR ─── */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 10px 20px;
+      background: rgba(10, 17, 14, 0.94);
+      border-bottom: 1px solid var(--line);
+      flex-shrink: 0;
+      z-index: 20;
+    }
+
+    .brand-title {
+      font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--fg);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .hud-strip {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .hud-strip::-webkit-scrollbar { display: none; }
+
+    .hud-metric {
+      display: flex;
+      align-items: baseline;
+      gap: 7px;
+      min-width: max-content;
+    }
+    .hud-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+    .hud-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--fg);
+      white-space: nowrap;
+    }
+    .hud-value.emerald { color: var(--accent-bright); }
+    .hud-value.amber { color: var(--amber); }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 36px;
+      padding: 8px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--fg);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      text-decoration: none;
+      transition: background 0.16s var(--ease), border-color 0.16s var(--ease), transform 0.14s var(--ease);
+    }
+    .btn:hover:not(:disabled) { background: var(--surface-elevated); border-color: rgba(147, 168, 157, 0.35); }
+    .btn:active:not(:disabled) { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 2px; }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #04120c;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-bright);
+      border-color: var(--accent-bright);
+    }
+
+    /* ─── FULL-FRAME PLAYFIELD ─── */
+    .stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      background: #080d0b;
+      overflow: hidden;
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* ─── OVERLAY PANELS ─── */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(8, 13, 11, 0.78);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+      opacity: 1;
+      transition: opacity 0.2s var(--ease);
+    }
+    .overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+      visibility: hidden;
+    }
+
+    .panel {
+      width: min(500px, 100%);
+      max-height: calc(100% - 16px);
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    .panel h1, .panel h2 {
+      font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      text-wrap: balance;
+      color: var(--fg);
+    }
+    .panel h1 { font-size: clamp(2rem, 4.5vw, 2.6rem); line-height: 1.05; margin-bottom: 10px; }
+    .panel h2 { font-size: clamp(1.5rem, 3.2vw, 1.95rem); line-height: 1.1; margin-bottom: 8px; }
+
+    .panel-lead {
+      color: var(--muted);
+      font-size: 14.5px;
+      line-height: 1.6;
+      margin-bottom: 20px;
+    }
+
+    .meta-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+    .meta-line strong {
+      color: var(--fg);
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .option-group {
+      margin-bottom: 16px;
+    }
+    .option-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 7px;
+    }
+
+    .segmented {
+      display: flex;
+      gap: 4px;
+      padding: 4px;
+      background: #0a100d;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+    }
+    .seg-btn {
+      flex: 1;
+      min-height: 40px;
+      padding: 8px 10px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.16s var(--ease), color 0.16s var(--ease);
+    }
+    .seg-btn:hover { color: var(--fg); }
+    .seg-btn.active {
+      background: var(--surface-elevated);
+      color: var(--accent-bright);
+    }
+    .seg-btn:focus-visible { outline: 2px solid var(--accent-bright); outline-offset: 2px; }
+
+    .controls-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px 16px;
+      margin: 18px 0 22px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .controls-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .keycap {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      color: var(--fg);
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 2px 7px;
+      white-space: nowrap;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin: 16px 0 22px;
+      padding: 16px;
+      border-radius: 12px;
+      background: #0a100d;
+      border: 1px solid var(--line);
+    }
+    .summary-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .summary-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--fg);
+    }
+
+    .panel-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .panel-actions .btn { min-height: 44px; padding: 10px 20px; font-size: 14px; }
+
+    /* ─── MOBILE / TOUCH D-PAD ─── */
+    .touch-dpad {
+      position: absolute;
+      right: 16px;
+      bottom: 16px;
+      z-index: 10;
+      display: none;
+      grid-template-columns: repeat(3, 50px);
+      grid-template-rows: repeat(3, 50px);
+      gap: 6px;
+      pointer-events: none;
+    }
+    .dpad-btn {
+      pointer-events: auto;
+      width: 50px;
+      height: 50px;
+      border-radius: 12px;
+      border: 1px solid rgba(147, 168, 157, 0.28);
+      background: rgba(15, 24, 20, 0.72);
+      color: var(--fg);
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: none;
+    }
+    .dpad-btn:active {
+      background: rgba(16, 185, 129, 0.35);
+      border-color: var(--accent-bright);
+    }
+    .dpad-up { grid-column: 2; grid-row: 1; }
+    .dpad-left { grid-column: 1; grid-row: 2; }
+    .dpad-right { grid-column: 3; grid-row: 2; }
+    .dpad-down { grid-column: 2; grid-row: 3; }
+
+    @media (pointer: coarse) {
+      .touch-dpad { display: grid; }
+    }
+
+    @media (max-width: 720px) {
+      .topbar { padding: 8px 12px; gap: 10px; }
+      .brand-title { font-size: 1rem; }
+      .hud-strip { gap: 12px; }
+      .hud-label { font-size: 11px; }
+      .hud-value { font-size: 13px; }
+      .btn { min-height: 40px; padding: 8px 12px; font-size: 12.5px; }
+      .demos-link { display: none; }
+      .panel { padding: 20px; }
+      .controls-list { grid-template-columns: 1fr; }
+      .summary-grid { grid-template-columns: 1fr; gap: 10px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .btn, .seg-btn, .overlay { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand-title">Snake</div>
+
+      <div class="hud-strip" aria-label="Game Scoreboard">
+        <div class="hud-metric">
+          <span class="hud-label">Score</span>
+          <span class="hud-value emerald" id="hudScore">0</span>
+        </div>
+        <div class="hud-metric">
+          <span class="hud-label">Best</span>
+          <span class="hud-value amber" id="hudBest">0</span>
+        </div>
+        <div class="hud-metric">
+          <span class="hud-label">Length</span>
+          <span class="hud-value" id="hudLength">3</span>
+        </div>
+        <div class="hud-metric">
+          <span class="hud-label">Speed</span>
+          <span class="hud-value" id="hudSpeed">1.0x</span>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <button type="button" class="btn" id="pauseBtn" disabled>Pause</button>
+        <button type="button" class="btn" id="muteBtn">Sound On</button>
+        <a class="btn demos-link" href="/demo.html">Demos</a>
+      </div>
+    </header>
+
+    <main class="stage" id="arenaStage">
+      <canvas id="gameCanvas" aria-label="Classic Snake Playfield"></canvas>
+
+      <div class="touch-dpad" aria-label="Touch Controls">
+        <button type="button" class="dpad-btn dpad-up" id="dpadUp" aria-label="Move Up">&#9650;</button>
+        <button type="button" class="dpad-btn dpad-left" id="dpadLeft" aria-label="Move Left">&#9664;</button>
+        <button type="button" class="dpad-btn dpad-right" id="dpadRight" aria-label="Move Right">&#9654;</button>
+        <button type="button" class="dpad-btn dpad-down" id="dpadDown" aria-label="Move Down">&#9660;</button>
+      </div>
+
+      <!-- Title Overlay -->
+      <section class="overlay" id="overlayTitle" aria-labelledby="titleHeading">
+        <div class="panel">
+          <div class="meta-line">
+            <span>Classic Arcade</span>
+            <span aria-hidden="true">·</span>
+            <span>Best: <strong id="titleBest">0</strong></span>
+            <span aria-hidden="true">·</span>
+            <span>Max Length: <strong id="titleBestLen">3</strong></span>
+          </div>
+          <h1 id="titleHeading">Classic Snake</h1>
+          <p class="panel-lead">Eat apples to grow longer and rack up points. Catch rare golden fruit before they vanish for bonus points without crashing.</p>
+
+          <div class="option-group">
+            <span class="option-label">Arena Rules</span>
+            <div class="segmented" role="group" aria-label="Arena Rules">
+              <button type="button" class="seg-btn active" id="modeWallsBtn">Classic Walls</button>
+              <button type="button" class="seg-btn" id="modeWrapBtn">Wrap Around</button>
+            </div>
+          </div>
+
+          <div class="option-group">
+            <span class="option-label">Pace</span>
+            <div class="segmented" role="group" aria-label="Game Speed">
+              <button type="button" class="seg-btn" id="spdChillBtn">Chill</button>
+              <button type="button" class="seg-btn active" id="spdClassicBtn">Classic</button>
+              <button type="button" class="seg-btn" id="spdTurboBtn">Turbo</button>
+            </div>
+          </div>
+
+          <div class="controls-list">
+            <div class="controls-item"><span>Steer</span><span class="keycap">WASD / Arrows</span></div>
+            <div class="controls-item"><span>Touch</span><span class="keycap">Swipe / D-Pad</span></div>
+            <div class="controls-item"><span>Pause</span><span class="keycap">Space / P</span></div>
+            <div class="controls-item"><span>Audio</span><span class="keycap">M</span></div>
+          </div>
+
+          <div class="panel-actions">
+            <button type="button" class="btn btn-primary" id="startBtn">Start Game</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section class="overlay hidden" id="overlayPause" aria-labelledby="pauseHeading">
+        <div class="panel">
+          <h2 id="pauseHeading">Game Paused</h2>
+          <p class="panel-lead">Catch your breath before jumping back onto the board.</p>
+          <div class="panel-actions">
+            <button type="button" class="btn btn-primary" id="resumeBtn">Resume</button>
+            <button type="button" class="btn" id="restartPauseBtn">Restart</button>
+            <button type="button" class="btn" id="pauseMenuBtn">Main Menu</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over Overlay -->
+      <section class="overlay hidden" id="overlayOver" aria-labelledby="overHeading">
+        <div class="panel">
+          <div class="meta-line">
+            <span id="overReason">Crashed into wall</span>
+            <span aria-hidden="true">·</span>
+            <span id="overRecord">Run Complete</span>
+          </div>
+          <h2 id="overHeading">Game Over</h2>
+          <p class="panel-lead">Your snake run has ended. Jump straight back in or switch rules.</p>
+
+          <div class="summary-grid">
+            <div>
+              <div class="summary-label">Final Score</div>
+              <div class="summary-num" id="overScore">0</div>
+            </div>
+            <div>
+              <div class="summary-label">Apples Eaten</div>
+              <div class="summary-num" id="overApples">0</div>
+            </div>
+            <div>
+              <div class="summary-label">Final Length</div>
+              <div class="summary-num" id="overLength">3</div>
+            </div>
+          </div>
+
+          <div class="panel-actions">
+            <button type="button" class="btn btn-primary" id="playAgainBtn">Play Again</button>
+            <button type="button" class="btn" id="backTitleBtn">Change Mode</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+<py1>
+import math
+import random
+import js
+from pyodide.ffi import create_proxy
+from pytml import Element, storage_get, storage_set, gamepads
+
+# ─── PERSISTENCE & AUDIO SYNTHESIZER ───
+BEST_SCORE_KEY = "pytml_snake_best_score"
+BEST_LEN_KEY = "pytml_snake_best_len"
+MUTE_KEY = "pytml_snake_muted"
+
+def _safe_int(val, default=0):
+    try:
+        return int(val)
+    except Exception:
+        return default
+
+class SoundSynth:
+    def __init__(self):
+        self.ctx = None
+        self.muted = storage_get(MUTE_KEY, "0") == "1"
+
+    def ensure_ctx(self):
+        if self.muted:
+            return None
+        if self.ctx is None:
+            try:
+                AudioCtx = getattr(js.window, "AudioContext", None) or getattr(js.window, "webkitAudioContext", None)
+                if AudioCtx:
+                    self.ctx = AudioCtx.new()
+            except Exception:
+                return None
+        try:
+            if self.ctx and self.ctx.state == "suspended":
+                self.ctx.resume()
+        except Exception:
+            pass
+        return self.ctx
+
+    def tone(self, f1, f2, dur, kind="sine", vol=0.06, delay=0.0):
+        if self.muted:
+            return
+        ctx = self.ensure_ctx()
+        if not ctx:
+            return
+        try:
+            now = ctx.currentTime + delay
+            osc = ctx.createOscillator()
+            gain = ctx.createGain()
+            osc.type = kind
+            osc.frequency.setValueAtTime(f1, now)
+            osc.frequency.exponentialRampToValueAtTime(max(30, f2), now + dur)
+            gain.gain.setValueAtTime(vol, now)
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + dur)
+            osc.connect(gain)
+            gain.connect(ctx.destination)
+            osc.start(now)
+            osc.stop(now + dur)
+        except Exception:
+            pass
+
+    def eat(self):
+        self.tone(480, 740, 0.075, "triangle", 0.055)
+        self.tone(740, 980, 0.065, "sine", 0.04, 0.045)
+
+    def bonus(self):
+        self.tone(523, 659, 0.08, "triangle", 0.06, 0.0)
+        self.tone(659, 784, 0.08, "triangle", 0.06, 0.06)
+        self.tone(784, 1046, 0.12, "sine", 0.065, 0.12)
+
+    def crash(self):
+        self.tone(210, 58, 0.28, "sawtooth", 0.085)
+        self.tone(140, 42, 0.32, "square", 0.05, 0.05)
+
+    def start(self):
+        self.tone(360, 540, 0.09, "triangle", 0.05)
+
+    def new_best(self):
+        self.tone(587, 880, 0.11, "sine", 0.055, 0.0)
+        self.tone(880, 1175, 0.15, "sine", 0.055, 0.09)
+
+sfx = SoundSynth()
+
+# ─── SPEED & MODE CONFIG ───
+SPEEDS = {
+    "chill":   {"label": "Chill",   "base_tps": 7.5,  "step_tps": 0.12, "max_tps": 14.0},
+    "classic": {"label": "Classic", "base_tps": 9.5,  "step_tps": 0.18, "max_tps": 18.0},
+    "turbo":   {"label": "Turbo",   "base_tps": 13.0, "step_tps": 0.24, "max_tps": 23.0},
+}
+
+DIRS = {
+    "up":    (0, -1),
+    "down":  (0, 1),
+    "left":  (-1, 0),
+    "right": (1, 0),
+}
+
+OPPOSITE = {
+    (0, -1): (0, 1),
+    (0, 1):  (0, -1),
+    (-1, 0): (1, 0),
+    (1, 0):  (-1, 0),
+}
+
+win = Element(js.window)
+canvas_el = gameCanvas.element
+ctx = canvas_el.getContext("2d")
+try:
+    reduced_motion = bool(js.window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+except Exception:
+    reduced_motion = False
+
+state = {
+    "mode": "TITLE_MENU",  # TITLE_MENU | PLAYING | PAUSED | GAME_OVER
+    "wrap_walls": False,
+    "speed_key": "classic",
+    "w": 960.0,
+    "h": 600.0,
+    "dpr": 1.0,
+    "cols": 32,
+    "rows": 20,
+    "cell": 28.0,
+    "board_x": 0.0,
+    "board_y": 0.0,
+    "board_w": 896.0,
+    "board_h": 560.0,
+    "snake": [],
+    "prev_snake": [],
+    "dir": (1, 0),
+    "turn_queue": [],
+    "grow_pending": 0,
+    "apple": (18, 10),
+    "bonus": None,
+    "bonus_timer": 0.0,
+    "bonus_max": 7.0,
+    "score": 0,
+    "apples_eaten": 0,
+    "best_score": _safe_int(storage_get(BEST_SCORE_KEY, "0"), 0),
+    "best_len": max(3, _safe_int(storage_get(BEST_LEN_KEY, "3"), 3)),
+    "new_record": False,
+    "tick_accum": 0.0,
+    "anim_time": 0.0,
+    "shake": 0.0,
+    "particles": [],
+    "popups": [],
+    "swipe_start": None,
+    "gp_cooldown": 0.0,
+}
+
+# ─── BOARD GEOMETRY ───
+def compute_grid_metrics():
+    w = max(280.0, state["w"])
+    h = max(240.0, state["h"])
+    pad = 8.0 if w < 640 else 12.0
+    avail_w = w - pad * 2.0
+    avail_h = h - pad * 2.0
+    target_cell = 23.0 if w < 640 else 28.0
+    cols = max(14, int(avail_w // target_cell))
+    rows = max(12, int(avail_h // target_cell))
+    cell = math.floor(min(avail_w / cols, avail_h / rows))
+    cell = max(16.0, cell)
+    board_w = cols * cell
+    board_h = rows * cell
+    state["cols"] = cols
+    state["rows"] = rows
+    state["cell"] = float(cell)
+    state["board_w"] = float(board_w)
+    state["board_h"] = float(board_h)
+    state["board_x"] = math.floor((w - board_w) * 0.5)
+    state["board_y"] = math.floor((h - board_h) * 0.5)
+
+def init_idle_snake():
+    cx = max(5, state["cols"] // 2)
+    cy = max(3, state["rows"] // 2)
+    state["snake"] = [(cx, cy), (cx - 1, cy), (cx - 2, cy)]
+    state["prev_snake"] = list(state["snake"])
+    state["dir"] = (1, 0)
+    state["turn_queue"] = []
+    state["apple"] = (min(state["cols"] - 3, cx + 5), cy)
+    state["bonus"] = None
+
+def resize_arena(*args):
+    rect = arenaStage.element.getBoundingClientRect()
+    w = max(280.0, float(rect.width))
+    h = max(240.0, float(rect.height))
+    dpr = min(2.0, float(js.window.devicePixelRatio or 1.0))
+    state["w"] = w
+    state["h"] = h
+    state["dpr"] = dpr
+    canvas_el.width = int(w * dpr)
+    canvas_el.height = int(h * dpr)
+    old_cols = state["cols"]
+    old_rows = state["rows"]
+    compute_grid_metrics()
+    if state["mode"] == "TITLE_MENU":
+        init_idle_snake()
+    elif state["cols"] != old_cols or state["rows"] != old_rows:
+        # Clamp existing coordinates inside resized board safely
+        cols = state["cols"]
+        rows = state["rows"]
+        state["snake"] = [(max(0, min(cols - 1, x)), max(0, min(rows - 1, y))) for x, y in state["snake"]]
+        state["prev_snake"] = list(state["snake"])
+        ax, ay = state["apple"]
+        if ax >= cols or ay >= rows:
+            spawn_apple()
+        if state["bonus"] is not None:
+            bx, by = state["bonus"]
+            if bx >= cols or by >= rows:
+                state["bonus"] = None
+
+# ─── HELPERS & HUD ───
+def current_tps():
+    cfg = SPEEDS[state["speed_key"]]
+    tps = cfg["base_tps"] + state["apples_eaten"] * cfg["step_tps"]
+    return min(cfg["max_tps"], tps)
+
+def show_only_overlay(mode):
+    overlays = {
+        "TITLE_MENU": overlayTitle,
+        "PAUSED": overlayPause,
+        "GAME_OVER": overlayOver,
+    }
+    for key, ov in overlays.items():
+        if key == mode:
+            ov.remove_class("hidden")
+        else:
+            ov.add_class("hidden")
+
+def sync_hud():
+    hudScore.text = str(state["score"])
+    hudBest.text = str(state["best_score"])
+    hudLength.text = str(len(state["snake"]))
+    mult = current_tps() / SPEEDS["classic"]["base_tps"]
+    hudSpeed.text = f"{mult:.1f}x"
+    titleBest.text = str(state["best_score"])
+    titleBestLen.text = str(state["best_len"])
+
+    if state["mode"] == "PLAYING":
+        pauseBtn.disabled = False
+        pauseBtn.text = "Pause"
+    elif state["mode"] == "PAUSED":
+        pauseBtn.disabled = False
+        pauseBtn.text = "Resume"
+    else:
+        pauseBtn.disabled = True
+        pauseBtn.text = "Pause"
+
+def sync_mute_label():
+    muteBtn.text = "Sound Off" if sfx.muted else "Sound On"
+
+def toggle_mute(*args):
+    sfx.muted = not sfx.muted
+    storage_set(MUTE_KEY, "1" if sfx.muted else "0")
+    if not sfx.muted:
+        sfx.ensure_ctx()
+    sync_mute_label()
+
+def set_wrap_mode(wrap_flag):
+    state["wrap_walls"] = wrap_flag
+    if wrap_flag:
+        modeWallsBtn.remove_class("active")
+        modeWrapBtn.add_class("active")
+    else:
+        modeWallsBtn.add_class("active")
+        modeWrapBtn.remove_class("active")
+
+def set_speed(key):
+    state["speed_key"] = key
+    for k, btn in (("chill", spdChillBtn), ("classic", spdClassicBtn), ("turbo", spdTurboBtn)):
+        if k == key:
+            btn.add_class("active")
+        else:
+            btn.remove_class("active")
+    sync_hud()
+
+# ─── SPAWNING & PARTICLES ───
+def free_cells():
+    occupied = set(state["snake"])
+    occupied.add(state["apple"])
+    if state["bonus"] is not None:
+        occupied.add(state["bonus"])
+    cells = []
+    for x in range(state["cols"]):
+        for y in range(state["rows"]):
+            if (x, y) not in occupied:
+                cells.append((x, y))
+    return cells
+
+def spawn_apple():
+    choices = free_cells()
+    if choices:
+        state["apple"] = random.choice(choices)
+
+def spawn_bonus():
+    choices = free_cells()
+    if choices:
+        state["bonus"] = random.choice(choices)
+        state["bonus_timer"] = state["bonus_max"]
+
+def add_particles(gx, gy, color, count=12):
+    if reduced_motion:
+        return
+    c = state["cell"]
+    px = state["board_x"] + (gx + 0.5) * c
+    py = state["board_y"] + (gy + 0.5) * c
+    for _ in range(count):
+        ang = random.uniform(0, math.tau)
+        spd = random.uniform(45.0, 175.0)
+        life = random.uniform(0.24, 0.52)
+        state["particles"].append({
+            "x": px, "y": py,
+            "vx": math.cos(ang) * spd,
+            "vy": math.sin(ang) * spd,
+            "r": random.uniform(2.0, 4.2),
+            "life": life, "max_life": life,
+            "color": color,
+        })
+
+def add_popup(gx, gy, text, color="#f0f5f2"):
+    c = state["cell"]
+    state["popups"].append({
+        "x": state["board_x"] + (gx + 0.5) * c,
+        "y": state["board_y"] + (gy + 0.2) * c,
+        "text": text,
+        "color": color,
+        "life": 0.72,
+    })
+
+# ─── DIRECTION QUEUE ───
+def queue_direction(dir_name):
+    vec = DIRS.get(dir_name)
+    if vec is None:
+        return
+    if state["mode"] != "PLAYING":
+        return
+    last_planned = state["turn_queue"][-1] if state["turn_queue"] else state["dir"]
+    if vec == last_planned or vec == OPPOSITE[last_planned]:
+        return
+    if len(state["turn_queue"]) < 2:
+        state["turn_queue"].append(vec)
+
+# ─── GAME LIFECYCLE ───
+def start_new_game(*args):
+    sfx.ensure_ctx()
+    sfx.start()
+    compute_grid_metrics()
+    cx = max(4, state["cols"] // 2)
+    cy = max(2, state["rows"] // 2)
+    state["snake"] = [(cx, cy), (cx - 1, cy), (cx - 2, cy)]
+    state["prev_snake"] = list(state["snake"])
+    state["dir"] = (1, 0)
+    state["turn_queue"] = []
+    state["grow_pending"] = 0
+    state["bonus"] = None
+    state["bonus_timer"] = 0.0
+    state["score"] = 0
+    state["apples_eaten"] = 0
+    state["new_record"] = False
+    state["tick_accum"] = 0.0
+    state["shake"] = 0.0
+    state["particles"] = []
+    state["popups"] = []
+    spawn_apple()
+    state["mode"] = "PLAYING"
+    show_only_overlay(None)
+    sync_hud()
+
+def toggle_pause(*args):
+    if state["mode"] == "PLAYING":
+        state["mode"] = "PAUSED"
+        show_only_overlay("PAUSED")
+        sync_hud()
+    elif state["mode"] == "PAUSED":
+        state["mode"] = "PLAYING"
+        show_only_overlay(None)
+        sync_hud()
+
+def back_to_title(*args):
+    state["mode"] = "TITLE_MENU"
+    init_idle_snake()
+    show_only_overlay("TITLE_MENU")
+    sync_hud()
+
+def trigger_game_over(reason_text):
+    sfx.crash()
+    state["mode"] = "GAME_OVER"
+    state["shake"] = 0.25
+    hx, hy = state["snake"][0]
+    add_particles(hx, hy, "#ef4444", 18)
+
+    if state["score"] > state["best_score"]:
+        state["best_score"] = state["score"]
+        storage_set(BEST_SCORE_KEY, str(state["best_score"]))
+        state["new_record"] = True
+    if len(state["snake"]) > state["best_len"]:
+        state["best_len"] = len(state["snake"])
+        storage_set(BEST_LEN_KEY, str(state["best_len"]))
+
+    overReason.text = reason_text
+    overRecord.text = "New High Score" if state["new_record"] else f"Best: {state['best_score']}"
+    overScore.text = str(state["score"])
+    overApples.text = str(state["apples_eaten"])
+    overLength.text = str(len(state["snake"]))
+
+    show_only_overlay("GAME_OVER")
+    sync_hud()
+
+# ─── SIMULATION TICK ───
+def step_snake():
+    if state["turn_queue"]:
+        state["dir"] = state["turn_queue"].pop(0)
+
+    state["prev_snake"] = list(state["snake"])
+    hx, hy = state["snake"][0]
+    dx, dy = state["dir"]
+    nx = hx + dx
+    ny = hy + dy
+
+    cols = state["cols"]
+    rows = state["rows"]
+
+    if state["wrap_walls"]:
+        nx = nx % cols
+        ny = ny % rows
+    else:
+        if nx < 0 or nx >= cols or ny < 0 or ny >= rows:
+            trigger_game_over("Crashed into arena wall")
+            return
+
+    will_grow = state["grow_pending"] > 0 or (nx, ny) == state["apple"]
+    body_check = state["snake"] if will_grow else state["snake"][:-1]
+    if (nx, ny) in body_check:
+        trigger_game_over("Ran into your own tail")
+        return
+
+    state["snake"].insert(0, (nx, ny))
+    if state["grow_pending"] > 0:
+        state["grow_pending"] -= 1
+    elif (nx, ny) != state["apple"]:
+        state["snake"].pop()
+
+    # Check apple pickup
+    if (nx, ny) == state["apple"]:
+        state["apples_eaten"] += 1
+        pts = 10 + (state["apples_eaten"] // 5) * 2
+        prev_best = state["best_score"]
+        state["score"] += pts
+        if state["score"] > prev_best and prev_best > 0 and not state["new_record"]:
+            state["new_record"] = True
+            sfx.new_best()
+        else:
+            sfx.eat()
+        add_particles(nx, ny, "#ef4444", 12)
+        add_popup(nx, ny, f"+{pts}", "#34d399")
+        spawn_apple()
+        if state["apples_eaten"] % 5 == 0 and state["bonus"] is None:
+            spawn_bonus()
+        sync_hud()
+
+    # Check bonus fruit pickup
+    if state["bonus"] is not None and (nx, ny) == state["bonus"]:
+        ratio = max(0.0, state["bonus_timer"] / state["bonus_max"])
+        b_pts = 25 + int(25 * ratio)
+        state["score"] += b_pts
+        state["grow_pending"] += 1
+        sfx.bonus()
+        add_particles(nx, ny, "#f59e0b", 18)
+        add_popup(nx, ny, f"+{b_pts}", "#fbbf24")
+        state["bonus"] = None
+        state["bonus_timer"] = 0.0
+        sync_hud()
+
+    if len(state["snake"]) > state["best_len"]:
+        state["best_len"] = len(state["snake"])
+        storage_set(BEST_LEN_KEY, str(state["best_len"]))
+    if state["score"] > state["best_score"]:
+        state["best_score"] = state["score"]
+        storage_set(BEST_SCORE_KEY, str(state["best_score"]))
+
+def update_simulation(dt):
+    state["anim_time"] += dt
+    if state["shake"] > 0:
+        state["shake"] = max(0.0, state["shake"] - dt)
+
+    # Particles
+    alive_p = []
+    for pt in state["particles"]:
+        pt["life"] -= dt
+        if pt["life"] > 0:
+            pt["x"] += pt["vx"] * dt
+            pt["y"] += pt["vy"] * dt
+            pt["vx"] *= 0.94
+            pt["vy"] *= 0.94
+            alive_p.append(pt)
+    state["particles"] = alive_p
+
+    # Popups
+    alive_pop = []
+    for pop in state["popups"]:
+        pop["life"] -= dt
+        if pop["life"] > 0:
+            pop["y"] -= 28.0 * dt
+            alive_pop.append(pop)
+    state["popups"] = alive_pop
+
+    if state["mode"] != "PLAYING":
+        return
+
+    # Poll gamepad stick / dpad
+    if state["gp_cooldown"] > 0:
+        state["gp_cooldown"] = max(0.0, state["gp_cooldown"] - dt)
+    try:
+        pads = gamepads()
+        if pads and state["gp_cooldown"] <= 0.0:
+            pad = pads[0]
+            axes = pad.get("axes", [])
+            ax = axes[0] if len(axes) > 0 else 0.0
+            ay = axes[1] if len(axes) > 1 else 0.0
+            if abs(ax) > 0.55 or abs(ay) > 0.55:
+                if abs(ax) >= abs(ay):
+                    queue_direction("right" if ax > 0 else "left")
+                else:
+                    queue_direction("down" if ay > 0 else "up")
+                state["gp_cooldown"] = 0.08
+    except Exception:
+        pass
+
+    # Bonus fruit countdown
+    if state["bonus"] is not None:
+        state["bonus_timer"] -= dt
+        if state["bonus_timer"] <= 0:
+            state["bonus"] = None
+            state["bonus_timer"] = 0.0
+
+    # Fixed-timestep snake grid ticks
+    tick_dt = 1.0 / current_tps()
+    state["tick_accum"] += dt
+    steps = 0
+    while state["tick_accum"] >= tick_dt and steps < 3:
+        state["tick_accum"] -= tick_dt
+        step_snake()
+        steps += 1
+        if state["mode"] != "PLAYING":
+            break
+
+# ─── RENDERING ───
+def draw_round_rect(c2d, x, y, w, h, r):
+    rad = min(r, w * 0.5, h * 0.5)
+    c2d.beginPath()
+    c2d.moveTo(x + rad, y)
+    c2d.lineTo(x + w - rad, y)
+    c2d.arcTo(x + w, y, x + w, y + rad, rad)
+    c2d.lineTo(x + w, y + h - rad)
+    c2d.arcTo(x + w, y + h, x + w - rad, y + h, rad)
+    c2d.lineTo(x + rad, y + h)
+    c2d.arcTo(x, y + h, x, y + h - rad, rad)
+    c2d.lineTo(x, y + rad)
+    c2d.arcTo(x, y, x + rad, y, rad)
+    c2d.closePath()
+
+def _interp_point(idx, alpha):
+    cur = state["snake"][idx]
+    if reduced_motion or state["mode"] != "PLAYING" or idx >= len(state["prev_snake"]):
+        return float(cur[0]), float(cur[1])
+    prev = state["prev_snake"][idx]
+    # Skip interpolation across wrap-around edges
+    if abs(cur[0] - prev[0]) > 1 or abs(cur[1] - prev[1]) > 1:
+        return float(cur[0]), float(cur[1])
+    ix = prev[0] + (cur[0] - prev[0]) * alpha
+    iy = prev[1] + (cur[1] - prev[1]) * alpha
+    return ix, iy
+
+def render_arena():
+    w = state["w"]
+    h = state["h"]
+    dpr = state["dpr"]
+    c = state["cell"]
+    bx = state["board_x"]
+    by = state["board_y"]
+    bw = state["board_w"]
+    bh = state["board_h"]
+    cols = state["cols"]
+    rows = state["rows"]
+
+    ctx.save()
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+
+    # Outer frame fill
+    ctx.fillStyle = "#080d0b"
+    ctx.fillRect(0, 0, w, h)
+
+    if state["shake"] > 0 and not reduced_motion:
+        mag = state["shake"] * 22.0
+        ctx.translate(random.uniform(-mag, mag), random.uniform(-mag, mag))
+
+    # Classic checkerboard board tiles
+    for r in range(rows):
+        y = by + r * c
+        for col in range(cols):
+            x = bx + col * c
+            ctx.fillStyle = "#0e1713" if (r + col) % 2 == 0 else "#111c17"
+            ctx.fillRect(x, y, c, c)
+
+    # Board border cue (solid edge in classic walls, dashed/emerald tint in wrap)
+    ctx.lineWidth = 2.0
+    if state["wrap_walls"]:
+        ctx.setLineDash([6, 6])
+        ctx.strokeStyle = "rgba(52, 211, 153, 0.35)"
+    else:
+        ctx.setLineDash([])
+        ctx.strokeStyle = "rgba(147, 168, 157, 0.32)"
+    ctx.strokeRect(bx - 1, by - 1, bw + 2, bh + 2)
+    ctx.setLineDash([])
+
+    # Apple
+    ax, ay = state["apple"]
+    acx = bx + (ax + 0.5) * c
+    acy = by + (ay + 0.5) * c
+    pulse = 1.0 if reduced_motion else (1.0 + 0.08 * math.sin(state["anim_time"] * 5.2))
+    ar = c * 0.36 * pulse
+
+    ctx.fillStyle = "#ef4444"
+    ctx.beginPath()
+    ctx.arc(acx, acy + c * 0.03, ar, 0, math.tau)
+    ctx.fill()
+
+    # Apple highlight + leaf
+    ctx.fillStyle = "#fca5a5"
+    ctx.beginPath()
+    ctx.arc(acx - ar * 0.28, acy - ar * 0.22, ar * 0.24, 0, math.tau)
+    ctx.fill()
+
+    ctx.fillStyle = "#34d399"
+    ctx.beginPath()
+    ctx.ellipse(acx + c * 0.07, acy - ar * 0.85, c * 0.12, c * 0.06, -0.45, 0, math.tau)
+    ctx.fill()
+
+    # Golden bonus fruit + countdown ring
+    if state["bonus"] is not None:
+        gbx, gby = state["bonus"]
+        gcx = bx + (gbx + 0.5) * c
+        gcy = by + (gby + 0.5) * c
+        ratio = max(0.0, state["bonus_timer"] / state["bonus_max"])
+
+        ctx.strokeStyle = "rgba(245, 158, 11, 0.85)"
+        ctx.lineWidth = 2.5
+        ctx.beginPath()
+        ctx.arc(gcx, gcy, c * 0.44, -math.pi * 0.5, -math.pi * 0.5 + math.tau * ratio)
+        ctx.stroke()
+
+        ctx.fillStyle = "#f59e0b"
+        ctx.beginPath()
+        ctx.arc(gcx, gcy, c * 0.31, 0, math.tau)
+        ctx.fill()
+        ctx.fillStyle = "#fef3c7"
+        ctx.beginPath()
+        ctx.arc(gcx - c * 0.08, gcy - c * 0.08, c * 0.08, 0, math.tau)
+        ctx.fill()
+
+    # Snake rendering (from tail to head)
+    tick_dt = 1.0 / current_tps()
+    alpha = min(1.0, max(0.0, state["tick_accum"] / tick_dt))
+    n = len(state["snake"])
+
+    if n > 0:
+        for idx in range(n - 1, -1, -1):
+            gx, gy = _interp_point(idx, alpha)
+            sx = bx + gx * c
+            sy = by + gy * c
+            t = idx / max(1, n - 1)
+            inset = c * (0.07 + 0.11 * t)
+            size = c - inset * 2.0
+            radius = max(4.0, size * (0.34 if idx == 0 else 0.28))
+
+            if idx == 0:
+                ctx.fillStyle = "#34d399"
+            else:
+                ctx.fillStyle = "#10b981" if idx % 2 == 1 else "#059669"
+
+            draw_round_rect(ctx, sx + inset, sy + inset, size, size, radius)
+            ctx.fill()
+
+        # Snake directional eyes on head
+        hx, hy = _interp_point(0, alpha)
+        hcx = bx + (hx + 0.5) * c
+        hcy = by + (hy + 0.5) * c
+        dx, dy = state["dir"]
+        px_off = -dy
+        py_off = dx
+        eye_fwd = c * 0.15
+        eye_side = c * 0.18
+        eye_r = max(2.0, c * 0.095)
+
+        for sign in (-1.0, 1.0):
+            ex = hcx + dx * eye_fwd + px_off * eye_side * sign
+            ey = hcy + dy * eye_fwd + py_off * eye_side * sign
+            ctx.fillStyle = "#f8fafc"
+            ctx.beginPath()
+            ctx.arc(ex, ey, eye_r, 0, math.tau)
+            ctx.fill()
+            ctx.fillStyle = "#062317"
+            ctx.beginPath()
+            ctx.arc(ex + dx * eye_r * 0.28, ey + dy * eye_r * 0.28, eye_r * 0.52, 0, math.tau)
+            ctx.fill()
+
+    # Particles
+    for pt in state["particles"]:
+        ctx.globalAlpha = max(0.0, pt["life"] / pt["max_life"])
+        ctx.fillStyle = pt["color"]
+        ctx.beginPath()
+        ctx.arc(pt["x"], pt["y"], pt["r"], 0, math.tau)
+        ctx.fill()
+    ctx.globalAlpha = 1.0
+
+    # Floating score popups
+    ctx.font = "600 13px 'JetBrains Mono', monospace"
+    ctx.textAlign = "center"
+    for pop in state["popups"]:
+        ctx.globalAlpha = max(0.0, min(1.0, pop["life"] * 1.5))
+        ctx.fillStyle = pop["color"]
+        ctx.fillText(pop["text"], pop["x"], pop["y"])
+    ctx.globalAlpha = 1.0
+
+    ctx.restore()
+
+# ─── MAIN ANIMATION LOOP ───
+last_ts = 0.0
+
+def frame_loop(ts):
+    global last_ts
+    ts_sec = float(ts) / 1000.0
+    if last_ts == 0.0:
+        last_ts = ts_sec
+    dt = min(0.05, max(0.0, ts_sec - last_ts))
+    last_ts = ts_sec
+
+    try:
+        cw = float(arenaStage.element.clientWidth)
+        ch = float(arenaStage.element.clientHeight)
+        if cw > 10 and ch > 10 and (abs(cw - state["w"]) > 1.0 or abs(ch - state["h"]) > 1.0):
+            resize_arena()
+    except Exception:
+        pass
+
+    update_simulation(dt)
+    render_arena()
+    js.window.requestAnimationFrame(raf_proxy)
+
+raf_proxy = create_proxy(frame_loop)
+
+# ─── INPUTS & TOUCH SWIPE ───
+KEY_TO_DIR = {
+    "arrowup": "up", "w": "up",
+    "arrowdown": "down", "s": "down",
+    "arrowleft": "left", "a": "left",
+    "arrowright": "right", "d": "right",
+}
+
+def on_key_down(ev):
+    k = (ev.get("key") or "").lower()
+    if k in ("arrowup", "arrowdown", "arrowleft", "arrowright", " "):
+        ev.prevent_default()
+
+    if k == "m":
+        toggle_mute()
+        return
+
+    if state["mode"] == "TITLE_MENU":
+        if k in ("enter", " "):
+            start_new_game()
+        return
+
+    if state["mode"] == "GAME_OVER":
+        if k in ("enter", " "):
+            start_new_game()
+        return
+
+    if k in (" ", "p", "escape") and state["mode"] in ("PLAYING", "PAUSED"):
+        toggle_pause()
+        return
+
+    if state["mode"] == "PLAYING" and k in KEY_TO_DIR:
+        sfx.ensure_ctx()
+        queue_direction(KEY_TO_DIR[k])
+
+def on_pointer_down(ev):
+    sfx.ensure_ctx()
+    state["swipe_start"] = (ev["x"], ev["y"])
+
+def on_pointer_move(ev):
+    if state["swipe_start"] is None or state["mode"] != "PLAYING":
+        return
+    sx, sy = state["swipe_start"]
+    dx = ev["x"] - sx
+    dy = ev["y"] - sy
+    if abs(dx) >= 22 or abs(dy) >= 22:
+        if abs(dx) >= abs(dy):
+            queue_direction("right" if dx > 0 else "left")
+        else:
+            queue_direction("down" if dy > 0 else "up")
+        state["swipe_start"] = (ev["x"], ev["y"])
+
+def on_pointer_up(*args):
+    state["swipe_start"] = None
+
+def on_window_blur(*args):
+    state["swipe_start"] = None
+    if state["mode"] == "PLAYING":
+        toggle_pause()
+
+def bind_dpad(btn, dir_name):
+    def _go(ev):
+        ev.prevent_default()
+        sfx.ensure_ctx()
+        queue_direction(dir_name)
+    btn.on("pointerdown", _go)
+
+win.on("resize", resize_arena)
+win.on("keydown", on_key_down)
+win.on("pointerup", on_pointer_up)
+win.on("pointercancel", on_pointer_up)
+win.on("blur", on_window_blur)
+
+gameCanvas.on("pointerdown", on_pointer_down)
+gameCanvas.on("pointermove", on_pointer_move)
+
+bind_dpad(dpadUp, "up")
+bind_dpad(dpadDown, "down")
+bind_dpad(dpadLeft, "left")
+bind_dpad(dpadRight, "right")
+
+modeWallsBtn.on("click", lambda e: set_wrap_mode(False))
+modeWrapBtn.on("click", lambda e: set_wrap_mode(True))
+spdChillBtn.on("click", lambda e: set_speed("chill"))
+spdClassicBtn.on("click", lambda e: set_speed("classic"))
+spdTurboBtn.on("click", lambda e: set_speed("turbo"))
+
+startBtn.on("click", start_new_game)
+pauseBtn.on("click", toggle_pause)
+muteBtn.on("click", toggle_mute)
+resumeBtn.on("click", toggle_pause)
+restartPauseBtn.on("click", start_new_game)
+pauseMenuBtn.on("click", back_to_title)
+playAgainBtn.on("click", start_new_game)
+backTitleBtn.on("click", back_to_title)
+
+# ─── INIT ───
+resize_arena()
+init_idle_snake()
+sync_mute_label()
+sync_hud()
+show_only_overlay("TITLE_MENU")
+js.window.requestAnimationFrame(raf_proxy)
+</py1>
+</body>
+</html>

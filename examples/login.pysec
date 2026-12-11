@@ -1,0 +1,1 @@
+{"magic":"pytml-sealed-v1","disabled":true,"reason":"Client-side un-passphrased login bundle removed because it contained recoverable key material and credential logic. Perform authentication and secret checks on a server-side <py secure> endpoint."}

@@ -8,7 +8,6 @@
 [![GitHub last commit](https://img.shields.io/github/last-commit/NodeX-AR/Pytml)](https://github.com/NodeX-AR/Pytml/commits/main)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/15994/badge)](https://www.bestpractices.dev/projects/15994)
 
-
 ---
 [English (Englisch)](README.md) | [日本語 (japanisch)](README_ja.md) | Deutsch | [简体中文 (chinesisch)](README_zh.md)
 ---
@@ -19,8 +18,8 @@
 
 **Python im Browser ausführen – ohne Konfiguration, ohne Server, nur ein Script-Tag.**
 
-Pytml 2.6 ist eine leichtgewichtige JavaScript-Brücke auf Basis von **Pyodide 314.0.7**. Schreiben Sie Python direkt in HTML, arbeiten Sie mit gewöhnlichen DOM-Elementen und nutzen Sie die kleine nummerierte UI-Syntax, die die 2.6-Laufzeitumgebung unterstützt.
-Pytml 2.6 injiziert beim Start außerdem automatisch das Hilfsmodul `pytml`; das Game Kit (`pytml.game`) ist eingebettet und wird bei der ersten Nutzung lazy kompiliert.
+Pytml 2.7 ist eine kompakte JavaScript-Brücke (~47 KB gzip / ~172 KB minimiert inkl. Dual-Engine Pyodide + MicroPython, VFS-Mounting, bidirektionalen Web Workers, Paket-Loader und Game Kit) auf Basis von **Pyodide 314.0.7** und **MicroPython 1.26.0**. Es skaliert nahtlos von 3-Zeilen-Demos bis zu produktiven Web-Apps: Ereignisse mit `@on`, Blitzstart per `<py fast>`, Hintergrund-Threads via `<py worker>` mit Live-UI/`progress()` & optionalem `SharedArrayBuffer`, Multi-File-VFS via `files="..."`/`mount()`, Pakete per `packages="..."`, `read_file()`/`download()` sowie `<py sealed>` und `<py secure>`.
+Pytml 2.7 bleibt **zu 100 % abwärtskompatibel** zu allen 2.6-APIs und enthält das lazy geladene Game Kit (`pytml.game`).
 
 > **Offizielles Pyodide-Related-Project. Vielen Dank an das Pyodide-Team für die Unterstützung!**  
 > **Vorgestellt in [Python Weekly Ausgabe 772](https://www.pythonweekly.com/p/python-weekly-issue-772-november-19-2026)!**
@@ -35,21 +34,54 @@ Fügen Sie Ihrem HTML eine einzige Zeile hinzu:
 <script src="https://pytml.vercel.app/pytml.js"></script>
 ```
 
-Schreiben Sie dann Python:
+Schreiben Sie dann einsteigerfreundliches Python:
 
 ```html
 <py>
-print("Hello, world!")
-name = input("Your name? ")
-print(f"Hi {name}!")
+  <txt id="name">Ihr Name</txt>
+  <btn id="go">Grüßen</btn>
+  <out id="msg"></out>
+
+  @on(go)
+  def greet():
+      say(f"Hallo {name.value}!", to=msg)
 </py>
 ```
 
-Der Inhalt des `<py>`-Tags wird als Python-Code ausgeführt. Die Ausgabe von `print()` wird auf der Seite angezeigt, und `input()` funktioniert als Eingabe im Browser.
+## Neu in Pytml 2.7.0
 
-## Pytml-2.6-UI-Syntax
+### 1. Einfachere Einsteiger-Syntax (volle 2.6-Kompatibilität)
+- **Event-Dekoratoren**: `@on(btn)`, `@on(input_el)`, `@on(form)` oder `@btn.click` — funktioniert mit 0 oder 1 Argument.
+- **Benannte Inline-Tags**: `<btn id="...">`, `<txt id="...">`, `<num id="...">`, `<slider id="...">`, `<out id="...">`, `<box id="...">` zusätzlich zu `<btn1>`, `<input1>`, `<txt1>`.
+- **Timer in Sekunden**: `@every(1)` und `@after(2.5)` mit `.stop()`.
+- **Praktische Helfer**: `el.num`, `el.show()`, `el.hide()`, `el.toggle()`, `el.css(...)`, `say(..., to=...)`, `ask()`, `save()` / `load()` / `forget()`, `fetch_json()`, `post_json()`.
+- **Auto-Dedent**: Eingerückte `<py>`-Blöcke im HTML werden automatisch bereinigt.
 
-Innerhalb eines `<pyN>`-Blocks (z. B. `<py1>`, `<py2>`) erkennt Pytml 2.6 nummerierte UI-Tags wie diese:
+Siehe [docs/BEGINNER_GUIDE.md](docs/BEGINNER_GUIDE.md).
+
+### 2. Sicherer Code & serverlose versiegelte Bundles
+Tauschen Sie Daten und Werte mit externer Python-Logik aus, ohne deren Quelltext im Browser offenzulegen:
+
+- **Versiegelte Python-Module (`<py sealed="logic.py">`)**: Isolieren Sie Client-Module und vermeiden Sie den direkten Abruf von `.py`-Dateien. Auf Vercel/Node blockiert `/api/seal` direkte `/logic.py`-Downloads (`403`); auf GitHub Pages/Netlify-Git bereinigen Auto-Seal-Workflows beim Push; für Drag-and-Drop-ZIP-Hosts nutzen Sie den [**No-CLI Browser Sealer**](/seal.html) (oder `npm run seal -- page.html --strip`):
+  ```html
+  <py id="logic" sealed="logic.py"></py>
+  <py>
+    res = await logic.format_greeting("Ada")
+    print(res)
+  </py>
+  ```
+- **Remote-Endpunkt (`<py secure="...">`)**: Hält echte Login-Prüfungen, API-Keys und Server-Logik komplett vom Browser fern und tauscht nur JSON-Werte aus:
+  ```html
+  <py id="vault" secure="/api/secure"></py>
+  <py>
+    res = await vault.verify_promo(code="PYTML27")
+  </py>
+  ```
+  *(Sicherheitshinweis: Passwörter, Authentifizierung und API-Keys gehören niemals in passwortlose Client-Bundles — verwenden Sie `<py secure="...">` auf einem Server-Endpunkt oder eine vom Benutzer eingegebene PBKDF2-Passphrase.)*
+
+Siehe [docs/SECURE_CODE.md](docs/SECURE_CODE.md).
+
+## Klassische nummerierte UI-Tags & HTML-IDs
 
 ```html
 <py1>
@@ -66,95 +98,21 @@ btn1.on("click", show)
 </py1>
 ```
 
-- `<btnN>` wird zu einem echten `<button id="btnN">`.
-- `<inputN>` und `<txtN>` werden zu echten Texteingabefeldern.
-- Die Python-Einrückung bleibt erhalten, bevor der Quelltext an Pyodide übergeben wird.
-- Die erzeugten Elemente sind über ihre ID ansprechbar (im Beispiel oben wird `btn1` mit `.on("click", show)` ein Klick-Ereignis zugewiesen).
+## Pakete & lokale Dateien
 
-## Normales HTML + Python
-
-Gewöhnliche HTML-IDs stehen Python direkt zur Verfügung:
-
-```html
-<button id="hello">Click me</button>
-<p id="result"></p>
-
-<py>
-def hello(event):
-    result.text = "Hello from Python!"
-
-hello.on("click", hello)
-</py>
-```
-
-Die `id` eines HTML-Elements steht in Python als gleichnamige Variable zur Verfügung. Um Text zu ändern, verwenden Sie `.text`; Ereignisse registrieren Sie mit `.on("Ereignisname", Funktion)`.
-
-## Pakete
-
-Pytml übernimmt den Pyodide-Paket-Workflow, einschließlich `micropip`:
-
-```python
-import micropip
-await micropip.install("numpy")
-
-import numpy as np
-print(np.mean([1, 2, 3]))
-```
-
-Alle in der Pyodide-Umgebung verfügbaren Pakete können auch in Pytml verwendet werden, darunter gängige wissenschaftliche Pakete wie NumPy, pandas und Matplotlib.
-
-## Mehrere Programme
-
-`<py1>`, `<py2>`, `<py3>` usw. sind **Bezeichner**, keine Dateinamen. **Blöcke mit demselben Bezeichner gehören zum selben Programm:**
-
-```html
-<py1>
-x = 10
-</py1>
-
-<py1>
-print(x)
-</py1>
-
-<py2>
-print("Another program")
-</py2>
-```
-
-Im Beispiel gehören die beiden `<py1>`-Blöcke zum selben Programm, sodass das im ersten Block definierte `x` im zweiten verwendet werden kann. `<py2>` läuft als eigenständiges, separates Programm.
-
-## Lokale Dateien
-
-Pytml unterstützt lokale HTML-Dateien, die direkt über `file://` geöffnet werden, sofern der Python-Code inline steht:
-
-```html
-<script src="https://pytml.vercel.app/pytml.js"></script>
-
-<py>
-print("Hello from a local file!")
-</py>
-```
-
-Für diesen Fall ist kein Python-Webserver erforderlich. Sie können auch eine lokale Kopie von `pytml.js` mit `file://` verwenden, indem Sie die Script-Quelle auf `./pytml.js` ändern.
-
-Eine relative externe Python-Datei wie `<py src="app.py">` kann aufgrund von Browser-Sicherheitsbeschränkungen von normalem Browser-JavaScript nicht über `file://` abgerufen werden. Verwenden Sie in diesem Fall Inline-Python oder eine HTTPS-URL für die Python-Quelle.
-
-Ein sofort ausführbares Beispiel finden Sie in `local-file-test.html`.
+`micropip` (NumPy, pandas, Matplotlib), mehrere Programme (`<py1>`, `<py2>`, `<py isolated>`) und lokale `file://`-Dateien funktionieren wie gewohnt (siehe `local-file-test.html`).
 
 ## Funktionen
 
-- Keine Konfiguration – nur ein Script-Tag
-- Python in HTML
-- DOM-Interaktion
-- `input()` im Browser
-- Nummerierte Inline-UI-Steuerelemente
-- Maus-, Pointer-, Touch-, Tastatur- und Scroll-Ereignisse
-- Joystick- und Gamepad-Hilfsfunktionen
-- Canvas-, Audio- und Video-Hilfsfunktionen
-- Hilfsfunktionen für Zwischenablage, Speicher, Downloads und Vollbildmodus
-- Paketunterstützung über `micropip`
-- Unterstützung für NumPy, pandas und Matplotlib über die Pyodide-Umgebung
-- Datenschutzorientierte clientseitige Ausführung (der Code läuft im Browser der Nutzer)
+- Keine Konfiguration – nur ein Script-Tag (keine `py-config`-TOML-Datei)
+- Dual-Engine: Vollständiges **Pyodide 314.0.7** + blitzschnelles **MicroPython (`<py fast>`)**
+- Multi-File-VFS über `files="..."` oder `await mount(...)`
+- Bidirektionale `<py worker>`-Threads (Live-UI/`progress()` ohne COOP/COEP-Header + automatisches `SharedArrayBuffer`)
+- Einsteigerfreundliches `@on`, `@every`, `say()`, `ask()`, `save()`/`load()`
+- Nummerierte und benannte Inline-UI-Steuerelemente
+- Serverlose versiegelte `.pysec`-Bundles (`<py sealed="...">`) & Remote-Secure-Bridge (`<py secure="...">`)
+- Game Kit (`pytml.game`) für Canvas, Sound, Gamepad und Highscores
+- Deklarative Paketunterstützung über `packages="..."`, `await install(...)` und `micropip`
 
 ## Links
 
@@ -168,15 +126,6 @@ GitHub → https://github.com/NodeX-AR/Pytml
 
 Pytml ist Open Source unter der Apache-2.0-Lizenz.
 
-## Unterstützung
-
-**Wenn Sie Pytml nützlich finden, geben Sie dem Projekt gern einen Stern auf GitHub!**
-
 ## Sicherheitshinweis
 
-Pytml verwendet standardmäßig `element.text`, das die `textContent`-API des Browsers nutzt. Dadurch ist es zu 100 % sicher gegen ***Cross-Site-Scripting-(XSS)-Angriffe***.
-Falls Sie `element.html` verwenden müssen, um rohes HTML darzustellen, übergeben Sie niemals nicht vertrauenswürdige Benutzereingaben direkt. Bereinigen Sie die Eingabe zuerst mit der eingebauten Hilfsfunktion `pytml.escape()`.
-
----
-
-Hinweis: Im Beispiel „Normales HTML + Python“ sind Funktions- und Element-ID-Name identisch (`hello`). In der Praxis empfiehlt es sich, die Funktion z. B. `on_hello` zu nennen, um Namenskonflikte zu vermeiden.
+Pytml verwendet standardmäßig `element.text` (`textContent`, sicher gegen XSS). Bei Verwendung von `element.html` bereinigen Sie Eingaben zuvor mit `pytml.escape()`.

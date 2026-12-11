@@ -1,6 +1,6 @@
-# How to use Pytml?
+# How to use Pytml 2.7?
 
-Pytml lets you run Python directly in HTML with one script tag.
+Pytml lets you run Python directly in HTML with one script tag — no server required.
 
 ## 1. Start
 
@@ -8,61 +8,59 @@ Pytml lets you run Python directly in HTML with one script tag.
 <script src="https://pytml.vercel.app/pytml.js"></script>
 ```
 
-## 2. Write Python
+## 2. Write Simple Python
 
 ```html
 <py>
-print("Hello from Pytml!")
+  <txt id="name">Your name</txt>
+  <btn id="go">Say Hello</btn>
+  <out id="result"></out>
+
+  @on(go)
+  def greet():
+      say(f"Hello, {name.value}!", to=result)
 </py>
 ```
 
-## 3. Add HTML controls
+## 3. Numbers, Timers & Storage
 
 ```html
-<button id="hello">Click me</button>
-<p id="output"></p>
-
 <py>
-def hello(event):
-    output.text = "Python handled the click."
+  <num id="qty" value="2"></num>
+  <out id="clock">0s</out>
 
-hello.on("click", hello)
+  ticks = 0
+  @every(1)
+  def count():
+      global ticks
+      ticks += 1
+      say(f"{ticks}s (qty={qty.num})", to=clock)
+
+  save("visits", load("visits", 0) + 1)
 </py>
 ```
 
-## 4. Use numbered Pytml controls
+## 4. Classic Numbered Controls (still 100% supported)
 
 ```html
 <py1>
-
 <btn1>1</btn1>
 <btn2>2</btn2>
 
-number = ""
+def press(e):
+    print("Clicked!")
 
-def press(n):
-    global number
-    number += str(n)
-
-btn1.on("click", lambda e: press(1))
-btn2.on("click", lambda e: press(2))
-
+btn1.on("click", press)
 </py1>
 ```
 
-## 5. Multiple programs
+## 5. Secure & Sealed External Python
 
-`py1`, `py2`, and higher numbers are program identifiers. Repeating the same identifier shares that program's state.
+- **Zero-server static bundle**: `node tools/seal.mjs logic.py logic.pysec`, then `<py id="vault" sealed="logic.pysec"></py>` and `res = await vault.check(x=1)` — no `.py` file is disclosed.
+- **Remote endpoint (for real API keys)**: `<py id="vault" secure="/api/secure"></py>` keeps secret keys and Python logic strictly on the server while exchanging JSON values.
 
-See `demo.html` and the `examples/` directory for runnable examples.
+## 6. Multiple Programs & Local Files
 
+`py1`, `py2`, and higher numbers are program identifiers. Repeating the same identifier shares that program's state. Add `isolated` (`<py isolated>`) to isolate a block's variables.
 
-### Local `file://` pages
-
-You can open an HTML file directly from your computer and still load Pytml from the public HTTPS URL:
-
-```html
-<script src="https://pytml.vercel.app/pytml.js"></script>
-```
-
-Inline `<py>` and `<pyN>` programs work in this mode. `local-file-test.html` is a ready-to-open example. A relative Python source file such as `<py src="app.py">` cannot be fetched from `file://` because browsers block normal JavaScript access to local files; use inline Python or an HTTPS source URL instead.
+Inline `<py>` and `<pyN>` programs work directly on `file://` (`local-file-test.html`). See `demo.html`, `docs/BEGINNER_GUIDE.md`, and `docs/SECURE_CODE.md` for full guides.
