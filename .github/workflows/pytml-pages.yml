@@ -24,7 +24,7 @@ jobs:
       - name: Seal <py sealed="..."> files and strip raw .py sources
         run: node tools/seal.mjs . --strip
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: .
       - name: Deploy to GitHub Pages
