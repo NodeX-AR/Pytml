@@ -1,131 +1,178 @@
-# PYTML – Python im Browser
+<div align="center">
 
-[![Wikidata](https://img.shields.io/badge/Wikidata-Q140185675-006699?logo=wikidata&logoColor=white)](https://www.wikidata.org/wiki/Q140185675)
-[![Website](https://img.shields.io/badge/🌐%20Website-pytml.js.org-3b82f6?style=for-the-badge&logo=google-chrome&logoColor=white)](https://pytml.js.org/)
-[![GitHub stars](https://img.shields.io/badge/⭐%20Star%20on%20GitHub-yellow?style=for-the-badge&logo=github&logoColor=black)](https://github.com/NodeX-AR/Pytml)
-[![License](https://img.shields.io/github/license/NodeX-AR/Pytml)](https://github.com/NodeX-AR/Pytml/blob/main/LICENSE)
-[![GitHub issues](https://img.shields.io/github/issues/NodeX-AR/Pytml)](https://github.com/NodeX-AR/Pytml/issues)
-[![GitHub last commit](https://img.shields.io/github/last-commit/NodeX-AR/Pytml)](https://github.com/NodeX-AR/Pytml/commits/main)
-[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/15994/badge)](https://www.bestpractices.dev/projects/15994)
+# Pytml
 
----
-[English (Englisch)](README.md) | [日本語 (japanisch)](README_ja.md) | Deutsch | [简体中文 (chinesisch)](README_zh.md)
----
-# Pytml – Praxisbeispiel
+### Die serverlose Python-Web-Schicht.
 
-![Demo](snake.gif)
----
+Ein `<script>`-Tag einbinden. Python direkt in HTML schreiben. Eine einzelne statische Datei ausliefern — **ohne Backend, ohne Build-Schritt, ohne TOML-Konfiguration.**
 
-**Python im Browser ausführen – ohne Konfiguration, ohne Server, nur ein Script-Tag.**
+[English](README.md) · [日本語](README_ja.md) · **Deutsch** · [简体中文](README_zh.md)
 
-Pytml 2.7 ist eine kompakte JavaScript-Brücke (~47 KB gzip / ~172 KB minimiert inkl. Dual-Engine Pyodide + MicroPython, VFS-Mounting, bidirektionalen Web Workers, Paket-Loader und Game Kit) auf Basis von **Pyodide 314.0.7** und **MicroPython 1.26.0**. Es skaliert nahtlos von 3-Zeilen-Demos bis zu produktiven Web-Apps: Ereignisse mit `@on`, Blitzstart per `<py fast>`, Hintergrund-Threads via `<py worker>` mit Live-UI/`progress()` & optionalem `SharedArrayBuffer`, Multi-File-VFS via `files="..."`/`mount()`, Pakete per `packages="..."`, `read_file()`/`download()` sowie `<py sealed>` und `<py secure>`.
-Pytml 2.7 bleibt **zu 100 % abwärtskompatibel** zu allen 2.6-APIs und enthält das lazy geladene Game Kit (`pytml.game`).
+[![Website](https://img.shields.io/badge/Website-pytml.js.org-3b82f6?style=for-the-badge&logo=google-chrome&logoColor=white)](https://pytml.js.org/)
+[![GitHub stars](https://img.shields.io/github/stars/NodeX-AR/Pytml?style=for-the-badge&logo=github&color=eab308)](https://github.com/NodeX-AR/Pytml)
+[![License](https://img.shields.io/github/license/NodeX-AR/Pytml?style=for-the-badge)](LICENSE)
+[![OpenSSF Best Practices](https://img.shields.io/badge/OpenSSF-Best%20Practices-0f766e?style=for-the-badge)](https://www.bestpractices.dev/projects/15994/badge)
+[![Wikidata](https://img.shields.io/badge/Wikidata-Q140185675-006699?style=for-the-badge&logo=wikidata&logoColor=white)](https://www.wikidata.org/wiki/Q140185675)
 
-> **Offizielles Pyodide-Related-Project. Vielen Dank an das Pyodide-Team für die Unterstützung!**  
-> **Vorgestellt in [Python Weekly Ausgabe 772](https://www.pythonweekly.com/p/python-weekly-issue-772-november-19-2026)!**
+> Offizielles **Pyodide-Related-Project** · Vorgestellt in **[Python Weekly #772](https://www.pythonweekly.com/p/python-weekly-issue-772-november-19-2026)**
+
+![Pytml führt Python im Browser aus](snake.gif)
+
+**[Live-Demos](https://pytml.js.org/demo.html)** · **[Doku](docs/README.md)** · **[llms.txt (KI-Referenz)](llms.txt)** · **[Stern auf GitHub geben](https://github.com/NodeX-AR/Pytml)**
+
+</div>
 
 ---
 
-## Schnellstart
+## Deine erste Python-Web-App in 12 Zeilen
 
-Fügen Sie Ihrem HTML eine einzige Zeile hinzu:
+Kein `venv`. Kein `pip install`. Keine `py-config.toml`. Einfach als `index.html` speichern und öffnen:
 
 ```html
-<script src="https://pytml.vercel.app/pytml.js"></script>
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <script src="https://pytml.js.org/pytml.min.js"></script>
+</head>
+<body>
+  <py>
+    <txt id="name">Dein Name</txt>
+    <btn id="go">Grüßen</btn>
+    <out id="msg"></out>
+
+    @on(go)
+    def greet():
+        say(f"Hallo {name.value.strip() or 'Dev'} — ganz ohne Server!", to=msg)
+  </py>
+</body>
+</html>
 ```
 
-Schreiben Sie dann einsteigerfreundliches Python:
+Fertig. Eingerückter Code in HTML wird automatisch bereinigt, HTML-IDs werden als Python-Variablen gebunden und Inline-Tags rendern echte DOM-Elemente.
 
+---
+
+## Warum Pytml statt PyScript oder Flask?
+
+| | **Pytml 2.7** | **PyScript** | **Flask / Streamlit** |
+| :--- | :--- | :--- | :--- |
+| **Einrichtung** | 1 `<script>`-Tag | `<script>` + `<py-config>`-TOML | Server + Python-Umgebung + Hosting |
+| **Bridge-Größe** | ~47 KB gzip (~172 KB min) | Größere Runtime-/Konfig-Schicht | Benötigt Backend-Prozess |
+| **Dual-Engines** | Pyodide 314.0.7 + blitzschnelles `<py fast>` MicroPython 1.26.0 | Konfigurierbare Runtimes | Server-CPython |
+| **Web Workers** | Bidirektionales `<py worker>` mit `progress()` & `ui.*` (ohne COOP/COEP) | Manuelle Worker-/Header-Einrichtung | Nicht anwendbar |
+| **Hosting** | Jeder statische Host, GitHub Pages oder lokal `file://` | Statischer Host | Laufender Server |
+| **Datenschutz** | Benutzerdateien verlassen den Browser nicht | Clientseitig | Upload auf Server |
+| **KI / Vibe Coding** | Offizielles [`llms.txt`](llms.txt) + [`llms-full.txt`](llms-full.txt) | Oft veraltete 2022-Syntax | Standard |
+
+---
+
+## Was du mit Pytml 2.7 bauen kannst
+
+### 1. Einsteigerfreundliche UI, Events, Timer & Speicher
 ```html
 <py>
-  <txt id="name">Ihr Name</txt>
-  <btn id="go">Grüßen</btn>
-  <out id="msg"></out>
+  <num id="bill" value="50"></num>
+  <slider id="tip" value="18" min="0" max="35"></slider>
+  <out id="total">Regler bewegen</out>
 
-  @on(go)
-  def greet():
-      say(f"Hallo {name.value}!", to=msg)
+  @on(tip)
+  def update():
+      amount = bill.num * (1 + tip.num / 100)
+      save("last_tip", tip.num)
+      say(f"Gesamt mit {tip.num}% Trinkgeld: {amount:.2f} €", to=total)
+</py>
+```
+Mit `@on`, `@every(sec)`, `@after(sec)`, `say()`, `ask()`, `save()` / `load()` / `forget()`, `el.num`, `el.show()` / `.hide()` / `.toggle()`, `el.css(...)`, `fetch_json()` und `post_json()`. Klassische v2.6-Tags (`<py1>`, `<btn1>`) bleiben zu 100 % kompatibel.
+
+### 2. Blitzstart-UI (`<py fast>`) + Hintergrund-Python (`<py worker>`)
+Leichte UIs starten in Sekundenbruchteilen mit **MicroPython 1.26.0**, während NumPy, pandas oder CSV-Analysen im bidirektionalen **Pyodide-314.0.7**-Web-Worker laufen — ganz ohne COOP/COEP-Header (mit automatischem `SharedArrayBuffer`-Upgrade):
+
+```html
+<py id="engine" worker packages="numpy" files="helpers.py, data.csv">
+  import helpers, numpy as np
+
+  def summarize(values):
+      progress(100, "Fertig")
+      say("Erledigt!", to="status")
+      return {"mean": float(np.mean(values))}
+</py>
+
+<py fast>
+  @engine.on("progress")
+  def on_prog(p):
+      say(f"{p['value']}% — {p['label']}", to="status")
+
+  stats = await engine.summarize([10, 20, 30])
 </py>
 ```
 
-## Neu in Pytml 2.7.0
+### 3. Datenschutzfreundliches Browser-Datei-I/O
+Clientseitige CSV-, JSON- und Analyse-Tools, bei denen keine Datei einen Server berührt:
+```python
+info = await read_file(csv_input)                # liest <input type="file">
+download("bericht.csv", summary, "text/csv")     # startet Browser-Download
+q = params()                                     # liest ?query=params
+await copy_text(summary)                         # kopiert in Zwischenablage
 
-### 1. Einfachere Einsteiger-Syntax (volle 2.6-Kompatibilität)
-- **Event-Dekoratoren**: `@on(btn)`, `@on(input_el)`, `@on(form)` oder `@btn.click` — funktioniert mit 0 oder 1 Argument.
-- **Benannte Inline-Tags**: `<btn id="...">`, `<txt id="...">`, `<num id="...">`, `<slider id="...">`, `<out id="...">`, `<box id="...">` zusätzlich zu `<btn1>`, `<input1>`, `<txt1>`.
-- **Timer in Sekunden**: `@every(1)` und `@after(2.5)` mit `.stop()`.
-- **Praktische Helfer**: `el.num`, `el.show()`, `el.hide()`, `el.toggle()`, `el.css(...)`, `say(..., to=...)`, `ask()`, `save()` / `load()` / `forget()`, `fetch_json()`, `post_json()`.
-- **Auto-Dedent**: Eingerückte `<py>`-Blöcke im HTML werden automatisch bereinigt.
-
-Siehe [docs/BEGINNER_GUIDE.md](docs/BEGINNER_GUIDE.md).
-
-### 2. Sicherer Code & serverlose versiegelte Bundles
-Tauschen Sie Daten und Werte mit externer Python-Logik aus, ohne deren Quelltext im Browser offenzulegen:
-
-- **Versiegelte Python-Module (`<py sealed="logic.py">`)**: Isolieren Sie Client-Module und vermeiden Sie den direkten Abruf von `.py`-Dateien. Auf Vercel/Node blockiert `/api/seal` direkte `/logic.py`-Downloads (`403`); auf GitHub Pages/Netlify-Git bereinigen Auto-Seal-Workflows beim Push; für Drag-and-Drop-ZIP-Hosts nutzen Sie den [**No-CLI Browser Sealer**](/seal.html) (oder `npm run seal -- page.html --strip`):
-  ```html
-  <py id="logic" sealed="logic.py"></py>
-  <py>
-    res = await logic.format_greeting("Ada")
-    print(res)
-  </py>
-  ```
-- **Remote-Endpunkt (`<py secure="...">`)**: Hält echte Login-Prüfungen, API-Keys und Server-Logik komplett vom Browser fern und tauscht nur JSON-Werte aus:
-  ```html
-  <py id="vault" secure="/api/secure"></py>
-  <py>
-    res = await vault.verify_promo(code="PYTML27")
-  </py>
-  ```
-  *(Sicherheitshinweis: Passwörter, Authentifizierung und API-Keys gehören niemals in passwortlose Client-Bundles — verwenden Sie `<py secure="...">` auf einem Server-Endpunkt oder eine vom Benutzer eingegebene PBKDF2-Passphrase.)*
-
-Siehe [docs/SECURE_CODE.md](docs/SECURE_CODE.md).
-
-## Klassische nummerierte UI-Tags & HTML-IDs
-
-```html
-<py1>
-
-<btn1>1</btn1>
-<btn2>2</btn2>
-<txt1>
-
-def show(e):
-    print("You clicked a button")
-
-btn1.on("click", show)
-
-</py1>
+@on_error
+def recover(msg):
+    say(f"Fehler abgefangen: {msg}", to=status)
 ```
 
-## Pakete & lokale Dateien
+### 4. Optionale Erweiterungen bei Bedarf
+- **2D Game Kit (`from pytml import ...`)** — wird erst bei Import kompiliert: `Canvas`, `@loop`, `keys`, `gamepad`, `controls`, Touch-`dpad` / `joystick`, `SpriteSheet`, `Animation`, Web-Audio-`sfx`, `Vec2` / `Rect` und `HighScores`. → [Game-Kit-Doku](docs/GAME_KIT.md)
+- **Isolierte Client-Module (`<py sealed="logic.py">`)** — kapselt Hilfsmodule als `.pysec`-Bundles (optional mit Benutzer-PBKDF2-Passphrase). → [No-CLI Sealer](/seal.html)
+- **Remote-Server-Bridge (`<py secure="/api/secure">`)** — hält API-Keys, Logins und Geheimnisse per JSON-Aufruf strikt auf dem Server. → [Secure-Code-Doku](docs/SECURE_CODE.md)
 
-`micropip` (NumPy, pandas, Matplotlib), mehrere Programme (`<py1>`, `<py2>`, `<py isolated>`) und lokale `file://`-Dateien funktionieren wie gewohnt (siehe `local-file-test.html`).
+---
 
-## Funktionen
+## Pytml mit KI-Coding-Tools nutzen (Cursor, Claude, ChatGPT, Gemini)
 
-- Keine Konfiguration – nur ein Script-Tag (keine `py-config`-TOML-Datei)
-- Dual-Engine: Vollständiges **Pyodide 314.0.7** + blitzschnelles **MicroPython (`<py fast>`)**
-- Multi-File-VFS über `files="..."` oder `await mount(...)`
-- Bidirektionale `<py worker>`-Threads (Live-UI/`progress()` ohne COOP/COEP-Header + automatisches `SharedArrayBuffer`)
-- Einsteigerfreundliches `@on`, `@every`, `say()`, `ask()`, `save()`/`load()`
-- Nummerierte und benannte Inline-UI-Steuerelemente
-- Serverlose versiegelte `.pysec`-Bundles (`<py sealed="...">`) & Remote-Secure-Bridge (`<py secure="...">`)
-- Game Kit (`pytml.game`) für Canvas, Sound, Gamepad und Highscores
-- Deklarative Paketunterstützung über `packages="..."`, `await install(...)` und `micropip`
+Pytml bringt eine offizielle LLM-Referenz mit, damit KI-Assistenten **gültige Pytml-2.7.0-Syntax** erzeugen statt sie mit PyScript zu verwechseln:
 
-## Links
+- Kompakter Index: [`llms.txt`](llms.txt) (`https://pytml.js.org/llms.txt`)
+- Vollständiges Single-Page-Cheatsheet: [`llms-full.txt`](llms-full.txt) (`https://pytml.js.org/llms-full.txt`)
 
-Offizielle Website → https://pytml.js.org/
+**Prompt zum Kopieren:**
+> Erstelle dies als einzelne HTML-Datei mit Pytml 2.7 (nicht PyScript). Halte dich strikt an `https://pytml.js.org/llms-full.txt`.
 
-Demos → https://pytml.js.org/demo.html
+---
 
-GitHub → https://github.com/NodeX-AR/Pytml
+## Wo Pytml glänzt
 
-## Lizenz
+- **Schulen & Unis** — ein interaktives `.html`-Arbeitsblatt verteilen, das ohne Installation offline läuft.
+- **Daten- & interne Tools** — CSV-Bereiniger, Rechner und Reports als einen statischen Link teilen.
+- **Hackathons & Prototypen** — in 2 Minuten live auf GitHub Pages.
+- **Browser-Spiele** — Canvas, Sound und Gamepad in einer einzigen HTML-Datei.
 
-Pytml ist Open Source unter der Apache-2.0-Lizenz.
+---
+
+## Dokumentation & Links
+
+| Ressource | Link |
+| :--- | :--- |
+| Einsteiger-Guide | [docs/BEGINNER_GUIDE.md](docs/BEGINNER_GUIDE.md) |
+| Produktive Web-Apps | [docs/PRODUCTION_APPS.md](docs/PRODUCTION_APPS.md) |
+| Game-Kit-Referenz | [docs/GAME_KIT.md](docs/GAME_KIT.md) |
+| Secure Code & Bundling | [docs/SECURE_CODE.md](docs/SECURE_CODE.md) |
+| API-Referenz | [docs/README.md](docs/README.md) |
+| Live-Demos | [pytml.js.org/demo.html](https://pytml.js.org/demo.html) |
+| KI-Referenz | [llms.txt](llms.txt) · [llms-full.txt](llms-full.txt) |
+
+---
 
 ## Sicherheitshinweis
 
-Pytml verwendet standardmäßig `element.text` (`textContent`, sicher gegen XSS). Bei Verwendung von `element.html` bereinigen Sie Eingaben zuvor mit `pytml.escape()`.
+- Standardmäßig nutzt Pytml `element.text` (`textContent`, sicher gegen XSS). Bei `element.html` nicht vertrauenswürdige Eingaben zuerst mit `escape()` bereinigen.
+- Alles, was ohne Benutzer-Passphrase an den Browser gesendet wird, ist grundsätzlich einsehbar. Echte API-Keys, Passwörter und Authentifizierung gehören immer hinter `<py secure="/api/...">` auf einen Server.
+
+## Lizenz & Unterstützung
+
+Open Source unter der **Apache-2.0-Lizenz**.
+
+<div align="center">
+
+Wenn dir Pytml einen Server erspart oder Python im Web wieder Spaß gemacht hat, **[gib dem Projekt einen Stern auf GitHub](https://github.com/NodeX-AR/Pytml)**.
+
+</div>
