@@ -1,0 +1,31 @@
+{
+  "$schema": "https://context7.com/schema/docs7.json",
+  "name": "Pytml",
+  "colors": {
+    "primary": "#3b82f6"
+  },
+  "navigation": [
+    {
+      "group": "Get Started",
+      "pages": [
+        "docs/README",
+        "docs/BEGINNER_GUIDE",
+        "Tutorial"
+      ]
+    },
+    {
+      "group": "Guides",
+      "pages": [
+        "docs/PRODUCTION_APPS",
+        "docs/GAME_KIT",
+        "docs/SECURE_CODE"
+      ]
+    },
+    {
+      "group": "Project",
+      "pages": [
+        "CHANGELOG"
+      ]
+    }
+  ]
+}
