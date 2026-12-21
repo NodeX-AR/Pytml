@@ -4,6 +4,8 @@
 Recognition for the individuals who have contributed to
 the development, security, and growth of Pytml.
 
+We would like to thank eveyone behined the sucess of 
+Pytml thus you are honored here in Hall of Fame.
 ----------------------------------------------------------
 CORE MAINTAINERS
 ----------------------------------------------------------
@@ -11,7 +13,6 @@ Aswanth R (NodeX-AR)
   - Creator and Lead Maintainer
   - Security: Identified and patched XSS vulnerability in v2.5.1
   - https://github.com/NodeX-AR
-
 ----------------------------------------------------------
 CONTRIBUTORS & SECURITY RESEARCHERS
 ----------------------------------------------------------
