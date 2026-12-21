@@ -1,6 +1,6 @@
 {
-  "name": "My Awesome App",
-  "short_name": "AwesomeApp",
+  "name": "Pytml",
+  "short_name": "Pytml",
   "icons": [
     {
       "src": "/android-chrome-192x192.png",

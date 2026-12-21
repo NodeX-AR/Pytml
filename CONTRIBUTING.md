@@ -40,3 +40,13 @@ curl -sL pytml.js.org/HOF
    ```bash
    git clone https://github.com/nodex-ar/pytml.git
    cd pytml
+   npm install
+   ```
+2. Build the distribution bundles (`pytml.js`, `pytml.min.js`, `dist/`, and `website/`):
+   ```bash
+   npm run build
+   ```
+3. Run the test suite before submitting a Pull Request:
+   ```bash
+   npm test
+   ```

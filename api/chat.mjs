@@ -1,5 +1,5 @@
 // Vercel Serverless function with CORS and correct Gemini REST API formatting.
-// Place at api/chat.js
+// Place at api/chat.mjs
 
 export default async function handler(req, res) {
   const corsHeaders = {
@@ -69,7 +69,7 @@ export default async function handler(req, res) {
   const message = body?.message;
   if (!message) return addCors(400, { error: 'Missing message in request body' });
 
-  // Fallback check for key names
+  // Support GEMINI_API_KEY as well as the existing GIMINI_API secret name
   const apiKey = process.env.GEMINI_API_KEY || process.env.GIMINI_API;
   if (!apiKey) return addCors(500, { error: 'Server misconfigured: missing GEMINI_API_KEY environment variable' });
 
@@ -80,7 +80,7 @@ export default async function handler(req, res) {
   const systemPrompt = `You are a support assistant for "Pytml" – a lightweight library that runs Python in the browser using WebAssembly.
 Your job is to help users with installation, usage, debugging, and best practices for Pytml.
 Key facts about Pytml:
-- Include <script src="https://pytml.vercel.app/pytml.js"></script> in any HTML page.
+- Include <script src="https://pytml.js.org/pytml.min.js"></script> in any HTML page.
 - Use <py> tags to write inline Python.
 - Use <script type="text/python" src="file.py"></script> for external Python files.
 - Supports NumPy, Pandas, Matplotlib via micropip.

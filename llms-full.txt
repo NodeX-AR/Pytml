@@ -291,7 +291,7 @@ Key calls:
 ## 11. Common AI Mistakes to Avoid
 
 1. **DO NOT use PyScript syntax** (`<py-script>`, `<py-config>`, `from pyscript import ...`, `py-click="..."`). Use `<py>`, `<btn>`, `@on(...)`, and `packages="..."`.
-2. **DO NOT reverse `download()` args.** Global `download(filename, content, mime)` takes `filename` **first**. (Only `pytml.download(data, filename, mime)` keeps the legacy order.)
+2. **DO NOT reverse `download()` args.** Both global `download(filename, content, mime)` and `pytml.download(filename, content, mime)` take `filename` **first**.
 3. **DO NOT put `packages="..."` on `<py fast>`.** MicroPython cannot load PyPI wheels; use a normal `<py packages="...">` or `<py worker packages="...">` block.
 4. **DO NOT forget `await`** on `install()`, `mount()`, `read_file()`, `fetch_json()`, `post_json()`, `copy_text()`, `engine.<fn>()`, `vault.<fn>()`, `sealed()`, `load_image()`, `load_sound()`, `fullscreen()`. (`ask()`/`input()` are AST-transformed automatically, though `await ask(...)` also works.)
 5. **DO NOT access DOM nodes directly inside `<py worker>`.** Workers have no DOM access; use `ui.text/value/html/css/show/hide`, `say(..., to=id)`, `progress()`, `emit()`, or `await ui.get(id, prop)`.

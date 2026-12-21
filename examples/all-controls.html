@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pytml 2.5 All Controls</title>
-  <script src="https://pytml.vercel.app/pytml.js"></script>
+  <title>Pytml 2.7 All Controls</title>
+  <script src="../pytml.js"></script>
   <style>
     body { font-family: system-ui; max-width: 900px; margin: 25px auto; padding: 20px; }
     section { border:1px solid #ddd; border-radius:12px; padding:16px; margin:14px 0; }
@@ -26,7 +26,7 @@
   </section>
   <section>
     <div class="row">
-      <input id="range" type="range" min="0" max="100" value="50">
+      <input id="range_el" type="range" min="0" max="100" value="50">
       <span id="range_value">50</span>
       <label><input id="check" type="checkbox"> checkbox</label>
       <label><input id="radio_a" type="radio" name="demo_radio" value="a"> A</label>
@@ -43,7 +43,7 @@
     <input id="date" type="date">
     <input id="time" type="time">
     <input id="file" type="file">
-    <button id="read_file" type="button">Read file metadata</button>
+    <button id="read_file_btn" type="button">Read file metadata</button>
     <pre id="file_result"></pre>
   </section>
   <section>
@@ -57,13 +57,13 @@
 from pytml import joystick
 
 def range_changed(event):
-    range_value.text = range.value
+    range_value.text = range_el.value
 
 def submit_form(event):
     event.prevent_default()
     form_result.text = "Submitted: " + form_name.value
 
-def read_file(event):
+def show_file_meta(event):
     file_result.text = str(file.files)
 
 def scrolled(event):
@@ -79,10 +79,10 @@ def draw():
     ctx.fillRect(20, 20, 120, 80)
 
 draw()
-range.on("input", range_changed)
+range_el.on("input", range_changed)
 form.on("submit", submit_form)
-read_file.on("click", read_file)
-file.on("change", read_file)
+read_file_btn.on("click", show_file_meta)
+file.on("change", show_file_meta)
 scroll.on("scroll", scrolled)
 stick = joystick("stick")
 stick.on("joystickmove", moved)

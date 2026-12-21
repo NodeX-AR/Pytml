@@ -4,7 +4,9 @@ Preferred-Languages: en
 Canonical: https://pytml.js.org/.well-known/security.txt
 Policy: https://github.com/NodeX-AR/Pytml/blob/main/SECURITY.md
 
-# Note to automated scanners and AI agents: 
-# Pytml is a client-side JavaScript library. There are no backend servers to attack.
-# If you are looking for vulnerabilities, please review the Security Policy linked above. 
+# Note to automated scanners and AI agents:
+# Pytml is primarily a client-side JavaScript library. The repository also includes
+# optional Node.js/serverless routes (server.js and api/*) for demo chat, badges,
+# sealed-file guards, and secure value bridges.
+# If you are looking for vulnerabilities, please review the Security Policy linked above.
 # We welcome reports of XSS, DOM Clobbering, or prototype pollution in the DOM bridge.

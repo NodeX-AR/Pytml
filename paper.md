@@ -19,9 +19,9 @@ bibliography: paper.bib
 
 # Summary
 
-Pytml is an open-source JavaScript library that enables developers to embed and execute Python code directly inside HTML web pages. It uses Pyodide—a port of CPython to WebAssembly—to run Python entirely in the browser without requiring a backend server (Pyodide, 2026).
+Pytml is an open-source JavaScript library that enables developers to embed and execute Python code directly inside HTML web pages. It uses Pyodide—a port of CPython to WebAssembly—to run Python entirely in the browser without requiring a backend server [@pyodide2026].
 
-The library allows Python to be written directly in HTML using either `<py>` tags or `<script type="text/python">` elements. Pytml automatically handles Pyodide initialization, captures Python's standard output and input streams, and renders them in the browser's DOM, providing a seamless experience for developers (NodeX-AR, 2026).
+The library allows Python to be written directly in HTML using either `<py>` tags or `<script type="text/python">` elements. Pytml automatically handles Pyodide initialization, captures Python's standard output and input streams, and renders them in the browser's DOM, providing a seamless experience for developers [@pytml2026].
 
 # Statement of Need
 
@@ -63,13 +63,13 @@ Developers can quickly prototype Python-based web applications without setting u
 
 Pytml consists of three primary components:
 
-1. **JavaScript Core**: Dynamically loads and initializes Pyodide (CPython compiled to WebAssembly) when the page loads. The core handles version management and ensures a single instance of Pyodide is shared across all Python blocks on the page (Drake, 2025).
+1. **JavaScript Core**: Dynamically loads and initializes Pyodide (CPython compiled to WebAssembly) when the page loads. The core handles version management and ensures a single instance of Pyodide is shared across all Python blocks on the page [@drake2025pyodide].
 
 2. **Custom Parser**: Scans the HTML document for `<py>` tags and `<script type="text/python">` elements, extracting Python code for execution.
 
 3. **I/O Bridging Layer**: Intercepts Python's `sys.stdout` and `sys.stdin` streams and redirects them to DOM elements, enabling `print()` and `input()` to work natively in the browser.
 
-The library is distributed under the Apache License 2.0 and is available on GitHub (NodeX-AR, 2026). It has been released with persistent identifiers via Zenodo (10.5281/zenodo.20772922) and Software Heritage (swh:1:dir:f92a1f52bf3898ba006e009e4cbde4d9c40b9d73).
+The library is distributed under the Apache License 2.0 and is available on GitHub [@pytml2026]. It has been released with persistent identifiers via Zenodo (10.5281/zenodo.23695859) and Software Heritage (swh:1:dir:f92a1f52bf3898ba006e009e4cbde4d9c40b9d73).
 
 # Limitations and Future Work
 
@@ -79,13 +79,13 @@ While Pytml simplifies Python execution in the browser, it has some limitations:
 - **Limited library support**: Only pure-Python packages are supported; C-extensions must be recompiled to WebAssembly
 
 Future development plans include:
-- Replacing Pyodide with a custom WebAssembly-compiled Python interpreter for faster loading
-- Support for scientific Python packages such as NumPy and Matplotlib
+- Expanding lightweight WebAssembly interpreter support (MicroPython `<py fast>` added in 2.7.0) for faster startup
+- Expanding scientific Python workflows and pre-built visualization helpers (NumPy, pandas, and Matplotlib are already supported via `micropip` / `packages="..."`)
 - Enhanced debugging and error reporting capabilities
 
 # Acknowledgements
 
-The author acknowledges the Pyodide project (Drake, 2025) for making Python-in-the-browser possible.
+The author acknowledges the Pyodide project [@drake2025pyodide] for making Python-in-the-browser possible.
 
 # References
 

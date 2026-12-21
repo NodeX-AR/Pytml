@@ -63,7 +63,7 @@
     showTyping();
 
     try{
-      const res = await fetch('https://pytml.vercel.app/api/chat', {
+      const res = await fetch('/api/chat', {
         method:'POST',
         headers:{ 'Content-Type':'application/json' },
         body: JSON.stringify({ message: text })
@@ -72,24 +72,24 @@
       hideTyping();
 
       if(res.status === 404){
-        appendMessage('Chat endpoint not found on this host (expected /api/chat). Ensure your serverless function is deployed and GIMINI_API is set in Vercel.', 'bot');
+        appendMessage('Chat endpoint not found on this host (expected /api/chat). Ensure your serverless function is deployed and GEMINI_API_KEY (or GIMINI_API) is set.', 'bot');
         return;
       }
       if(res.status === 429){
         const j = await res.json().catch(()=>({ error: 'Rate limited' }));
-        appendMessage(j.error || 'Rate limit exceeded: 5 questions per 24 hours per IP.', 'bot');
+        appendMessage(j.error || 'Rate limit exceeded: 10 requests per hour per IP.', 'bot');
         return;
       }
 
-      // Try parse JSON, but fall back to text if it's HTML or plain text
+      // Read response text once, then parse JSON (avoids "body stream already read")
+      const rawBody = await res.text();
       let data;
       try {
-        data = await res.json();
+        data = JSON.parse(rawBody);
       } catch (jsonErr) {
         // not JSON (likely HTML error page). Show the text so debugging is easier.
-        const textBody = await res.text();
         appendMessage('Unexpected non-JSON response from /api/chat — see response below:', 'bot');
-        appendMessage(textBody, 'bot');
+        appendMessage(rawBody, 'bot');
         return;
       }
 

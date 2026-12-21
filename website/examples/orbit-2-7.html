@@ -3,34 +3,40 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Pytml Orbit 2.7 — Live Gravity Arena &amp; Web Worker Showcase</title>
-  <meta name="description" content="Play Pytml Orbit 2.7 full-frame in your browser: warped-grid orbital arcade &amp; particle sandbox powered 100% by Python, WebAssembly, and off-thread &lt;py worker&gt; Web Workers." />
+  <title>Cosmic Forge — Solar System &amp; Black Hole Evolution Sandbox (100% Python)</title>
+  <meta name="description" content="Interactive N-body solar system, planetary composition, water cycle, biosphere evolution, and stellar collapse into a black hole — built 100% in Python with Pytml &amp; Web Workers." />
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <script src="../pytml.js"></script>
   <style>
     :root {
       color-scheme: dark;
-      --bg: #060911;
-      --surface: #0c1220;
-      --surface-elevated: #131c31;
-      --fg: #eef3fc;
-      --muted: #93a3be;
-      --dim: #5d6e8c;
-      --cobalt: #3b82f6;
-      --cobalt-bright: #60a5fa;
-      --emerald: #10b981;
-      --emerald-bright: #34d399;
-      --amber: #f59e0b;
-      --crimson: #ef4444;
+      --bg: #06080E;
+      --panel: #0D1320;
+      --panel-alt: #121A2B;
+      --panel-active: #19243B;
+      --fg: #EDF2FA;
+      --muted: #93A4BE;
+      --dim: #5E708F;
       --line: rgba(148, 163, 184, 0.16);
+      --line-strong: rgba(148, 163, 184, 0.30);
+      --cyan: #2DD4BF;
+      --emerald: #34D399;
+      --cobalt: #3B82F6;
+      --amber: #F59E0B;
+      --violet: #A78BFA;
+      --crimson: #F87171;
       --ease: cubic-bezier(0.16, 1, 0.3, 1);
     }
 
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
     html, body {
       width: 100%;
@@ -40,9 +46,13 @@
       color: var(--fg);
       font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
       -webkit-font-smoothing: antialiased;
-      touch-action: manipulation;
       user-select: none;
       -webkit-user-select: none;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
     }
 
     .shell {
@@ -52,490 +62,1128 @@
       height: 100vh;
       height: 100dvh;
       overflow: hidden;
+      position: relative;
     }
 
-    /* Clean 3-zone top navigation & HUD */
+    /* Compact Instrument Top Bar */
     .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 24px;
-      padding: 10px 22px;
-      background: rgba(8, 12, 22, 0.94);
+      gap: 14px;
+      height: 50px;
+      padding: 0 16px;
+      background: var(--panel);
       border-bottom: 1px solid var(--line);
       flex-shrink: 0;
       z-index: 20;
     }
 
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .brand-mark {
+      width: 24px;
+      height: 24px;
+      display: block;
+      flex-shrink: 0;
+    }
+
     .brand-title {
       font-family: 'Bricolage Grotesque', system-ui, sans-serif;
-      font-size: 1.15rem;
+      font-size: 1rem;
       font-weight: 700;
       letter-spacing: -0.02em;
       color: var(--fg);
       text-decoration: none;
       white-space: nowrap;
-      flex-shrink: 0;
     }
 
     .hud-strip {
       display: flex;
       align-items: center;
-      gap: 24px;
+      gap: 18px;
       overflow-x: auto;
       scrollbar-width: none;
+      min-width: 0;
     }
     .hud-strip::-webkit-scrollbar { display: none; }
 
-    .hud-metric {
+    .hud-cell {
       display: flex;
       align-items: baseline;
-      gap: 8px;
-      min-width: max-content;
-    }
-    .hud-label {
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--muted);
-    }
-    .hud-value {
-      font-family: 'JetBrains Mono', monospace;
-      font-variant-numeric: tabular-nums;
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--fg);
+      gap: 7px;
       white-space: nowrap;
-    }
-    .hud-value.cobalt { color: var(--cobalt-bright); }
-    .hud-value.emerald { color: var(--emerald-bright); }
-    .hud-value.amber { color: var(--amber); }
-
-    .top-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
       flex-shrink: 0;
     }
 
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 38px;
-      padding: 8px 16px;
-      border-radius: 10px;
-      border: 1px solid var(--line);
-      background: var(--surface);
-      color: var(--fg);
-      font-family: inherit;
+    .hud-key {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--dim);
+    }
+
+    .hud-val {
       font-size: 13px;
       font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-      flex-shrink: 0;
-      text-decoration: none;
-      transition: background 0.16s var(--ease), border-color 0.16s var(--ease), transform 0.14s var(--ease);
+      color: var(--fg);
     }
-    .btn:hover:not(:disabled) { background: var(--surface-elevated); border-color: rgba(148, 163, 184, 0.36); }
-    .btn:active:not(:disabled) { transform: scale(0.97); }
-    .btn:disabled { opacity: 0.42; cursor: not-allowed; }
-    .btn:focus-visible { outline: 2px solid var(--cobalt-bright); outline-offset: 2px; }
 
-    .btn-primary {
+    .hud-val.warn { color: var(--amber); }
+    .hud-val.crit { color: var(--violet); }
+    .hud-val.life { color: var(--cyan); }
+
+    .bar-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .speed-group {
+      display: inline-flex;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    .speed-btn, .ctrl-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 5px 9px;
+      cursor: pointer;
+      transition: background-color 140ms var(--ease), color 140ms var(--ease);
+      white-space: nowrap;
+    }
+
+    .speed-btn + .speed-btn {
+      border-left: 1px solid var(--line);
+    }
+
+    .speed-btn:hover, .ctrl-btn:hover {
+      background: var(--panel-alt);
+      color: var(--fg);
+    }
+
+    .speed-btn.active {
       background: var(--cobalt);
-      border-color: var(--cobalt);
       color: #ffffff;
     }
-    .btn-primary:hover:not(:disabled) {
-      background: var(--cobalt-bright);
-      border-color: var(--cobalt-bright);
-      color: #050a14;
+
+    .ctrl-btn {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: var(--panel-alt);
+      padding: 5px 10px;
     }
 
-    /* Full-frame interactive canvas stage */
-    .stage {
-      position: relative;
+    .ctrl-btn.paused-active {
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    /* Main Workspace Grid */
+    .workspace {
       flex: 1;
       min-height: 0;
+      display: grid;
+      grid-template-columns: 340px minmax(0, 1fr);
       width: 100%;
+      position: relative;
+    }
+
+    /* Left Precision Instrument Rail */
+    .inspector {
+      background: var(--panel);
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--line-strong) transparent;
+      z-index: 10;
+    }
+
+    .section {
+      padding: 13px 15px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 9px;
+    }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--dim);
+    }
+
+    .mini-btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: var(--panel-alt);
+      color: var(--cyan);
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      cursor: pointer;
+      transition: border-color 140ms var(--ease), background-color 140ms var(--ease);
+    }
+
+    .mini-btn:hover {
+      border-color: var(--cyan);
+      background: var(--panel-active);
+    }
+
+    /* Body Picker Grid */
+    .body-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .body-btn {
+      appearance: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 7px 9px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: var(--panel-alt);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 140ms var(--ease), background-color 140ms var(--ease), color 140ms var(--ease);
+      min-width: 0;
+    }
+
+    .body-btn:hover {
+      border-color: var(--line-strong);
+      color: var(--fg);
+    }
+
+    .body-btn.active {
+      border-color: var(--cyan);
+      background: var(--panel-active);
+      color: var(--fg);
+    }
+
+    .body-btn.sun-bh {
+      border-color: rgba(167, 139, 250, 0.55);
+      color: #DDD6FE;
+    }
+
+    .body-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .body-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      color: var(--dim);
+      flex-shrink: 0;
+    }
+
+    /* Selected Body Header */
+    .sel-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 11px;
+    }
+
+    .sel-name {
+      font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--fg);
+      line-height: 1.15;
+    }
+
+    .sel-class {
+      margin-top: 2px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .sel-status {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--cyan);
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .sel-status.warn { color: var(--amber); }
+    .sel-status.crit { color: var(--crimson); }
+    .sel-status.bh { color: var(--violet); }
+
+    /* Controls */
+    .control-row {
+      margin-bottom: 12px;
+    }
+    .control-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .control-label-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+
+    .control-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .control-readout {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--fg);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 6px;
+      appearance: none;
+      -webkit-appearance: none;
+      background: #1C263B;
+      border-radius: 3px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 3px;
+      background: var(--cyan);
+      border: 1px solid #062824;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 15px;
+      height: 15px;
+      border-radius: 3px;
+      background: var(--cyan);
+      border: 1px solid #062824;
+      cursor: pointer;
+    }
+
+    .slider-hints {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 4px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      color: var(--dim);
+    }
+
+    select.field-select {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 5px;
+      border: 1px solid var(--line-strong);
+      background: var(--bg);
+      color: var(--fg);
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      font-size: 12.5px;
+      font-weight: 500;
+      outline: none;
+      cursor: pointer;
+    }
+
+    select.field-select:focus {
+      border-color: var(--cyan);
+    }
+
+    /* Telemetry 2x2 Matrix */
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--line);
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .metric-cell {
+      background: var(--bg);
+      padding: 8px 10px;
+    }
+
+    .metric-k {
+      font-size: 10.5px;
+      color: var(--dim);
+      margin-bottom: 2px;
+    }
+
+    .metric-v {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--fg);
+    }
+
+    /* Evolution Box */
+    .evo-card {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      padding: 10px 11px;
+      margin-bottom: 10px;
+    }
+
+    .evo-stage {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--emerald);
+      margin-bottom: 4px;
+    }
+    .evo-stage.warn { color: var(--amber); }
+    .evo-stage.dead { color: var(--crimson); }
+    .evo-stage.ice { color: #93C5FD; }
+
+    .evo-desc {
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .action-stack {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+
+    .action-btn {
+      appearance: none;
+      border: 1px solid var(--line-strong);
+      border-radius: 5px;
+      background: var(--panel-alt);
+      color: var(--fg);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 8px 9px;
+      cursor: pointer;
+      transition: border-color 140ms var(--ease), background-color 140ms var(--ease);
+    }
+
+    .action-btn:hover {
+      border-color: var(--cyan);
+      background: var(--panel-active);
+    }
+
+    .action-btn.danger {
+      border-color: rgba(167, 139, 250, 0.5);
+      color: #DDD6FE;
+    }
+    .action-btn.danger:hover {
+      border-color: var(--violet);
+      background: rgba(139, 92, 246, 0.16);
+    }
+
+    /* Worker Forecast Box */
+    .worker-box {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      padding: 9px 10px;
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+    .worker-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 5px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      color: var(--cyan);
+    }
+
+    /* Main Canvas Stage */
+    .stage-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      min-height: 0;
       background: var(--bg);
       overflow: hidden;
     }
 
-    #arenaCanvas {
+    #cosmosCanvas {
       display: block;
       width: 100%;
       height: 100%;
-      touch-action: none;
+      cursor: crosshair;
     }
 
-    /* Overlay dialogs */
+    .canvas-overlay-tools {
+      position: absolute;
+      right: 14px;
+      bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      z-index: 8;
+    }
+
+    .stage-chip-btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: rgba(13, 19, 32, 0.92);
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 6px 10px;
+      cursor: pointer;
+      transition: border-color 140ms var(--ease), color 140ms var(--ease);
+    }
+    .stage-chip-btn:hover {
+      border-color: var(--line-strong);
+      color: var(--fg);
+    }
+    .stage-chip-btn.active {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .event-toast {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      max-width: 440px;
+      padding: 8px 12px;
+      border-radius: 5px;
+      background: rgba(13, 19, 32, 0.94);
+      border: 1px solid var(--line-strong);
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--fg);
+      pointer-events: none;
+      z-index: 8;
+    }
+
+    .event-toast.bh {
+      border-color: var(--violet);
+      color: #EDE9FE;
+    }
+
+    /* Title Overlay — Asymmetric Negative-Space Layout, No Backdrop Filter */
     .overlay {
       position: absolute;
       inset: 0;
-      z-index: 15;
+      z-index: 30;
       display: flex;
       align-items: center;
-      justify-content: center;
-      padding: 20px;
-      background: rgba(6, 9, 17, 0.76);
-      -webkit-backdrop-filter: blur(8px);
-      backdrop-filter: blur(8px);
-      opacity: 1;
-      transition: opacity 0.2s var(--ease);
+      justify-content: flex-start;
+      padding: clamp(24px, 6vw, 76px);
+      background: rgba(6, 8, 14, 0.86);
+      transition: opacity 180ms var(--ease), visibility 180ms var(--ease);
     }
+
     .overlay.hidden {
       opacity: 0;
-      pointer-events: none;
       visibility: hidden;
+      pointer-events: none;
     }
 
-    .panel {
-      width: min(520px, 100%);
-      max-height: calc(100% - 16px);
-      overflow-y: auto;
-      background: var(--surface);
-      border: 1px solid var(--line);
-      border-radius: 18px;
-      padding: 22px 26px;
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+    .title-panel {
+      width: min(560px, 100%);
+      border-left: 2px solid var(--cyan);
+      padding-left: 24px;
     }
 
-    .panel h1, .panel h2 {
-      font-family: 'Bricolage Grotesque', system-ui, sans-serif;
-      font-weight: 700;
-      letter-spacing: -0.025em;
-      text-wrap: balance;
-      color: var(--fg);
-    }
-    .panel h1 { font-size: clamp(1.9rem, 3.8vw, 2.35rem); line-height: 1.06; margin-bottom: 8px; }
-    .panel h2 { font-size: clamp(1.4rem, 3vw, 1.85rem); line-height: 1.1; margin-bottom: 8px; }
-
-    .panel-lead {
-      color: var(--muted);
-      font-size: 14px;
-      line-height: 1.55;
-      margin-bottom: 14px;
-    }
-    .panel-lead code {
-      font-family: 'JetBrains Mono', monospace;
-      font-size: 0.88em;
-      color: var(--cobalt-bright);
-    }
-
-    .meta-line {
+    .title-eyebrow {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
-      gap: 8px;
-      font-size: 13px;
-      color: var(--muted);
-      margin-bottom: 14px;
-    }
-    .meta-line strong {
-      color: var(--fg);
-      font-family: 'JetBrains Mono', monospace;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .option-group { margin-bottom: 12px; }
-    .option-label {
-      display: block;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--muted);
-      margin-bottom: 6px;
-    }
-
-    .segmented {
-      display: flex;
-      gap: 4px;
-      padding: 4px;
-      background: #080d18;
-      border: 1px solid var(--line);
-      border-radius: 12px;
-    }
-    .seg-btn {
-      flex: 1;
-      min-height: 38px;
-      padding: 7px 10px;
-      border: 0;
-      border-radius: 8px;
-      background: transparent;
-      color: var(--muted);
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: background 0.16s var(--ease), color 0.16s var(--ease);
-    }
-    .seg-btn:hover { color: var(--fg); }
-    .seg-btn.active { background: var(--surface-elevated); color: var(--fg); }
-    .seg-btn:focus-visible { outline: 2px solid var(--cobalt-bright); outline-offset: 2px; }
-
-    .controls-note {
-      font-size: 12.5px;
-      line-height: 1.5;
-      color: var(--muted);
-      padding-top: 12px;
-      border-top: 1px solid var(--line);
-      margin-top: 14px;
-    }
-
-    .summary-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 14px;
-      padding: 16px 0;
-      margin: 14px 0 20px;
-      border-top: 1px solid var(--line);
-      border-bottom: 1px solid var(--line);
-    }
-    .summary-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
-    .summary-num {
-      font-family: 'JetBrains Mono', monospace;
-      font-variant-numeric: tabular-nums;
-      font-size: 22px;
-      font-weight: 600;
-      color: var(--fg);
-    }
-
-    .panel-actions {
-      display: flex;
-      flex-wrap: wrap;
       gap: 10px;
+      margin-bottom: 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan);
     }
-    .panel-actions .btn { flex: 1; min-height: 44px; font-size: 14px; }
 
-    /* Compact live sandbox / pulse dock for quick actions during play */
-    .sandbox-dock {
-      position: absolute;
-      left: 18px;
-      bottom: 18px;
-      z-index: 12;
-      display: flex;
-      flex-wrap: wrap;
+    .title-h1 {
+      font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+      font-size: clamp(2.1rem, 4.4vw, 3.35rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      color: var(--fg);
+      margin-bottom: 12px;
+    }
+
+    .title-copy {
+      font-size: 14.5px;
+      line-height: 1.6;
+      color: var(--muted);
+      margin-bottom: 22px;
+      max-width: 50ch;
+    }
+
+    .preset-list {
+      display: grid;
+      grid-template-columns: 1fr;
       gap: 8px;
-      align-items: center;
+      margin-bottom: 22px;
     }
-    .sandbox-dock.hidden { display: none; }
 
-    /* Hide the default Pytml boot toast after ready */
-    .pytml-status { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+    .preset-btn {
+      appearance: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 14px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--panel);
+      color: var(--fg);
+      font-family: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 140ms var(--ease), background-color 140ms var(--ease);
+    }
 
-    @media (max-width: 720px) {
-      .topbar { padding: 10px 14px; gap: 12px; }
-      .hud-strip { gap: 14px; }
-      .panel { padding: 22px 18px; }
-      .summary-grid { grid-template-columns: 1fr 1fr; }
+    .preset-btn:hover {
+      border-color: var(--line-strong);
+      background: var(--panel-alt);
+    }
+
+    .preset-btn.active {
+      border-color: var(--cyan);
+      background: var(--panel-active);
+    }
+
+    .preset-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--fg);
+    }
+
+    .preset-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .preset-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--cyan);
+      flex-shrink: 0;
+    }
+
+    .launch-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .primary-cta {
+      appearance: none;
+      border: 0;
+      border-radius: 6px;
+      background: var(--cyan);
+      color: #051B18;
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 12px 22px;
+      cursor: pointer;
+      transition: transform 120ms var(--ease), background-color 140ms var(--ease);
+    }
+
+    .primary-cta:hover {
+      background: #5EEAD4;
+      transform: translateY(-1px);
+    }
+
+    .launch-hint {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      color: var(--dim);
+    }
+
+    /* Responsive Mobile Layout */
+    @media (max-width: 900px) {
+      .topbar {
+        height: auto;
+        flex-wrap: wrap;
+        padding: 7px 10px;
+        gap: 6px;
+      }
+      .hud-strip {
+        display: none;
+      }
+      .bar-actions {
+        width: 100%;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 5px;
+      }
+      .speed-btn, .ctrl-btn {
+        padding: 4px 7px;
+        font-size: 11px;
+      }
+      .workspace {
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(210px, 44dvh) minmax(0, 1fr);
+      }
+      .stage-wrap {
+        order: 1;
+      }
+      .inspector {
+        order: 2;
+        border-right: 0;
+        border-top: 1px solid var(--line);
+      }
+      .overlay {
+        padding: 20px;
+        align-items: flex-start;
+        overflow-y: auto;
+      }
+      .title-panel {
+        padding-left: 16px;
+      }
     }
   </style>
 </head>
-<body>
+<body data-state="title">
   <div class="shell">
-    <!-- Zone 1: Wordmark · Zone 2: Unboxed Tabular HUD · Zone 3: Primary Controls -->
     <header class="topbar">
-      <a class="brand-title" href="../demo.html">Pytml Orbit</a>
+      <div class="brand-group">
+        <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.5" stroke="#2DD4BF" stroke-opacity="0.35" stroke-width="1.2" stroke-dasharray="2 2"/>
+          <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-24 12 12)" stroke="#A78BFA" stroke-width="1.4"/>
+          <circle cx="12" cy="12" r="3.4" fill="#F59E0B"/>
+          <circle cx="19.2" cy="8.6" r="1.5" fill="#2DD4BF"/>
+        </svg>
+        <a class="brand-title" href="../demo.html">Cosmic Forge</a>
+      </div>
 
-      <div class="hud-strip" aria-label="Live game metrics">
-        <div class="hud-metric">
-          <span class="hud-label">Score</span>
-          <span class="hud-value cobalt" id="hudScore">0</span>
+      <div class="hud-strip">
+        <div class="hud-cell">
+          <span class="hud-key">Epoch</span>
+          <span id="hudEpoch" class="hud-val mono">0.00 Gyr</span>
         </div>
-        <div class="hud-metric">
-          <span class="hud-label">Combo</span>
-          <span class="hud-value emerald" id="hudCombo">1x</span>
+        <div class="hud-cell">
+          <span class="hud-key">Core</span>
+          <span id="hudStarState" class="hud-val mono warn">G2V · 1.00 M☉</span>
         </div>
-        <div class="hud-metric">
-          <span class="hud-label">Best</span>
-          <span class="hud-value amber" id="hudBest">0</span>
+        <div class="hud-cell">
+          <span class="hud-key">Biospheres</span>
+          <span id="hudLifeCount" class="hud-val mono life">1 Active</span>
         </div>
-        <div class="hud-metric">
-          <span class="hud-label">Worker Wave</span>
-          <span class="hud-value" id="hudWorker">Sector 1 · Ready</span>
+        <div class="hud-cell">
+          <span class="hud-key">Selected</span>
+          <span id="hudSelectedTemp" class="hud-val mono">Earth · 288 K</span>
         </div>
       </div>
 
-      <div class="top-actions">
-        <button type="button" class="btn" id="soundBtn">Sound: On</button>
-        <button type="button" class="btn" id="workerRaceBtn">Compute Wave</button>
-        <button type="button" class="btn btn-primary" id="pauseBtn">Pause</button>
+      <div class="bar-actions">
+        <div class="speed-group" role="group" aria-label="Time speed">
+          <button id="spd1Btn" class="speed-btn active" type="button">1x</button>
+          <button id="spd5Btn" class="speed-btn" type="button">5x</button>
+          <button id="spd25Btn" class="speed-btn" type="button">25x</button>
+          <button id="spd100Btn" class="speed-btn" type="button">100x</button>
+        </div>
+        <button id="pauseBtn" class="ctrl-btn" type="button">Pause</button>
+        <button id="soundBtn" class="ctrl-btn" type="button">Sound: On</button>
+        <button id="resetBtn" class="ctrl-btn" type="button">Reset</button>
       </div>
     </header>
 
-    <main class="stage">
-      <canvas id="arenaCanvas" aria-label="Pytml Orbit gravity arena canvas"></canvas>
+    <div class="workspace">
+      <aside class="inspector" aria-label="Planetary and stellar controls">
+        <section class="section">
+          <div class="section-head">
+            <span class="section-title">Celestial Bodies</span>
+            <button id="spawnWorldBtn" class="mini-btn" type="button">+ Spawn World</button>
+          </div>
+          <div id="bodyList" class="body-grid">
+            <button id="selSunBtn" class="body-btn active" type="button"><span id="sunName" class="body-name">☉ Sun Core</span><span id="sunTag" class="body-tag">1.0M☉</span></button>
+            <button id="selB0Btn" class="body-btn" type="button"><span id="b0Name" class="body-name">☿ Mercury</span><span id="b0Tag" class="body-tag">0.4AU</span></button>
+            <button id="selB1Btn" class="body-btn" type="button"><span id="b1Name" class="body-name">♀ Venus</span><span id="b1Tag" class="body-tag">0.7AU</span></button>
+            <button id="selB2Btn" class="body-btn" type="button"><span id="b2Name" class="body-name">⊕ Earth</span><span id="b2Tag" class="body-tag">1.0AU</span></button>
+            <button id="selB3Btn" class="body-btn" type="button"><span id="b3Name" class="body-name">♂ Mars</span><span id="b3Tag" class="body-tag">1.5AU</span></button>
+            <button id="selB4Btn" class="body-btn" type="button"><span id="b4Name" class="body-name">♃ Jupiter</span><span id="b4Tag" class="body-tag">2.5AU</span></button>
+            <button id="selB5Btn" class="body-btn" type="button"><span id="b5Name" class="body-name">♄ Saturn</span><span id="b5Tag" class="body-tag">3.5AU</span></button>
+            <button id="selB6Btn" class="body-btn" type="button" style="display:none"><span id="b6Name" class="body-name">✦ New World</span><span id="b6Tag" class="body-tag">Custom</span></button>
+          </div>
+        </section>
 
-      <!-- Live action bar when running -->
-      <div class="sandbox-dock hidden" id="playDock">
-        <button type="button" class="btn" id="pulseBtn">Shockwave (Space)</button>
-        <button type="button" class="btn" id="addWellBtn">Add Gravity Well</button>
-        <button type="button" class="btn" id="clearWellsBtn">Reset Wells</button>
+        <section class="section">
+          <div class="sel-header">
+            <div>
+              <div id="selName" class="sel-name">Earth</div>
+              <div id="selClass" class="sel-class">Silicate Basalt · Terrestrial</div>
+            </div>
+            <div id="selStatus" class="sel-status">● Habitable</div>
+          </div>
+
+          <div class="control-row">
+            <div class="control-label-row">
+              <label class="control-label" for="massSlider">Mass</label>
+              <span id="massReadout" class="control-readout">1.00 M⊕</span>
+            </div>
+            <input id="massSlider" type="range" min="0" max="1000" value="250" />
+            <div id="massHints" class="slider-hints">
+              <span id="hintMin">0.05 M⊕</span>
+              <span id="hintMid">1.0 Earth</span>
+              <span id="hintMax">4,500 M⊕</span>
+            </div>
+          </div>
+
+          <div id="rockRow" class="control-row">
+            <div class="control-label-row">
+              <label class="control-label" for="rockSelect">Rock &amp; Core Type</label>
+              <span id="densityReadout" class="control-readout">5.51 g/cm³</span>
+            </div>
+            <select id="rockSelect" class="field-select">
+              <option value="silicate">Silicate Basalt (Balanced Crust)</option>
+              <option value="iron">Iron-Nickel Core (High-G + Magnetosphere)</option>
+              <option value="carbon">Carbonaceous (Dark Low-Albedo)</option>
+              <option value="ice">Cryo-Ice Mantle (Reflective / Abyssal)</option>
+              <option value="magma">Magma Silicate (Volcanic Geothermal)</option>
+              <option value="gas">H/He Gas Envelope (Giant / Rings)</option>
+            </select>
+          </div>
+
+          <div id="waterRow" class="control-row">
+            <div class="control-label-row">
+              <label class="control-label" for="waterSlider">Surface Water Coverage</label>
+              <span id="waterReadout" class="control-readout">71%</span>
+            </div>
+            <input id="waterSlider" type="range" min="0" max="100" value="71" />
+            <div class="slider-hints">
+              <span>0% Arid</span>
+              <span>50% Pelagic</span>
+              <span>100% Ocean</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-head">
+            <span class="section-title">System &amp; Evolution</span>
+            <button id="forecastBtn" class="mini-btn" type="button">1 Gyr Forecast</button>
+          </div>
+
+          <div class="metric-grid">
+            <div class="metric-cell">
+              <div class="metric-k">Surface Temp</div>
+              <div id="metTemp" class="metric-v">288 K (+15°C)</div>
+            </div>
+            <div class="metric-cell">
+              <div class="metric-k">Orbit / Speed</div>
+              <div id="metOrbit" class="metric-v">1.00 AU · 29.8 km/s</div>
+            </div>
+            <div class="metric-cell">
+              <div class="metric-k">Gravity / Albedo</div>
+              <div id="metGrav" class="metric-v">1.00 g · 0.30 A</div>
+            </div>
+            <div class="metric-cell">
+              <div class="metric-k">Core Flux / Lum</div>
+              <div id="metFlux" class="metric-v">1.00 S⊕</div>
+            </div>
+          </div>
+
+          <div class="evo-card">
+            <div id="evoStage" class="evo-stage">6. Sentient Biosphere</div>
+            <div id="evoDesc" class="evo-desc">Liquid oceans, silicate tectonics, and magnetosphere sustain complex oxygen-breathing life.</div>
+          </div>
+
+          <div class="action-stack">
+            <button id="mutateBtn" class="action-btn" type="button">Seed / Evolve Life</button>
+            <button id="collapseBtn" class="action-btn danger" type="button">Collapse Sun → BH</button>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="worker-box">
+            <div class="worker-head">
+              <span>OFF-THREAD &lt;PY WORKER&gt;</span>
+              <span id="workerProg">Standby</span>
+            </div>
+            <div id="workerReport">Adjust mass, rock, or water to project 1,000 Myr orbital resonance and biosphere survival across the solar system.</div>
+          </div>
+        </section>
+      </aside>
+
+      <main class="stage-wrap">
+        <canvas id="cosmosCanvas"></canvas>
+        <div id="eventToast" class="event-toast">Click any planet or the Sun to mutate mass, rock type, and oceans.</div>
+
+        <div class="canvas-overlay-tools">
+          <button id="hzToggleBtn" class="stage-chip-btn active" type="button">Habitable Zone: On</button>
+          <button id="trailsToggleBtn" class="stage-chip-btn active" type="button">Trails: On</button>
+          <button id="zoomOutBtn" class="stage-chip-btn" type="button">−</button>
+          <button id="zoomFitBtn" class="stage-chip-btn" type="button">Fit</button>
+          <button id="zoomInBtn" class="stage-chip-btn" type="button">+</button>
+        </div>
+      </main>
+    </div>
+
+    <div id="titleOverlay" class="overlay">
+      <div class="title-panel">
+        <div class="title-eyebrow">
+          <span>Pytml N-Body Astrophysics &amp; Evolution Engine</span>
+        </div>
+        <h1 class="title-h1">Cosmic Forge</h1>
+        <p class="title-copy">
+          Reinvent an entire solar system in real-time Python. Adjust planetary mass, swap crust geochemistry, flood deserts with oceans, accelerate deep cosmic epochs, or push the Sun past critical mass into a Black Hole singularity.
+        </p>
+
+        <div class="preset-list">
+          <button id="presetSolBtn" class="preset-btn active" type="button">
+            <div>
+              <div class="preset-title">Sol Analog (Balanced Habitable Zone)</div>
+              <div class="preset-sub">G2V star at 1.00 M☉ · Earth alive at 1.00 AU · push Sun to 8.0 M☉ for Black Hole collapse</div>
+            </div>
+            <span class="preset-tag">1.00 M☉</span>
+          </button>
+          <button id="presetChaosBtn" class="preset-btn" type="button">
+            <div>
+              <div class="preset-title">Super-Jupiter Gravitational Chaos</div>
+              <div class="preset-sub">Heavy migrating gas giant perturbing inner silicate and cryo-ice orbits</div>
+            </div>
+            <span class="preset-tag">CHAOTIC</span>
+          </button>
+          <button id="presetCriticalBtn" class="preset-btn" type="button">
+            <div>
+              <div class="preset-title">Blue Hypergiant (Pre-Collapse)</div>
+              <div class="preset-sub">7.40 M☉ luminous star · 0.6 M☉ away from core collapse supernova</div>
+            </div>
+            <span class="preset-tag">7.40 M☉</span>
+          </button>
+        </div>
+
+        <div class="launch-row">
+          <button id="launchBtn" class="primary-cta" data-start="true" type="button">Enter Universe</button>
+          <span class="launch-hint">Enter / Space to start · Click any world to edit</span>
+        </div>
       </div>
-
-      <!-- Title Overlay -->
-      <section class="overlay" id="titleOverlay" role="dialog" aria-modal="true" aria-labelledby="titleHeading">
-        <div class="panel">
-          <h1 id="titleHeading">Pytml Orbit 2.7</h1>
-          <p class="panel-lead">
-            Steer an orbital craft across a warping gravity grid in pure Python. While your ship and 140+ particle trails run at 60 fps in the foreground, an off-main-thread <code>&lt;py worker&gt;</code> streams wave formations without dropping a frame.
-          </p>
-
-          <div class="meta-line">
-            <span>High Score <strong id="titleBest">0</strong></span>
-            <span aria-hidden="true">·</span>
-            <span>Peak Wave <strong id="titleWave">1</strong></span>
-            <span aria-hidden="true">·</span>
-            <span>Built in Python</span>
-          </div>
-
-          <div class="option-group">
-            <span class="option-label">Mode</span>
-            <div class="segmented" role="group" aria-label="Select mode">
-              <button type="button" class="seg-btn active" id="modeArcadeBtn">Arcade Survival</button>
-              <button type="button" class="seg-btn" id="modeSandboxBtn">Gravity Sandbox</button>
-            </div>
-          </div>
-
-          <div class="option-group">
-            <span class="option-label">Gravity Intensity</span>
-            <div class="segmented" role="group" aria-label="Select gravity intensity">
-              <button type="button" class="seg-btn" id="diffChillBtn">Drift</button>
-              <button type="button" class="seg-btn active" id="diffClassicBtn">Orbital</button>
-              <button type="button" class="seg-btn" id="diffOverdriveBtn">Singularity</button>
-            </div>
-          </div>
-
-          <div class="panel-actions">
-            <button type="button" class="btn btn-primary" id="startBtn">Launch Arena</button>
-          </div>
-
-          <p class="controls-note">
-            Steer with <strong>Mouse / Touch drag</strong> or <strong>WASD / Arrow keys</strong>. Press <strong>Space</strong> to blast nearby anomalies away. Click anywhere in Sandbox mode to place gravity wells.
-          </p>
-        </div>
-      </section>
-
-      <!-- Pause Overlay -->
-      <section class="overlay hidden" id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseHeading">
-        <div class="panel">
-          <h2 id="pauseHeading">Arena Paused</h2>
-          <p class="panel-lead">Your orbital field is frozen cleanly. Jump back in, trigger a background worker wave pass, or switch modes.</p>
-          <div class="panel-actions">
-            <button type="button" class="btn btn-primary" id="resumeBtn">Resume</button>
-            <button type="button" class="btn" id="menuBtn">Main Menu</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Game Over Overlay -->
-      <section class="overlay hidden" id="overOverlay" role="dialog" aria-modal="true" aria-labelledby="overHeading">
-        <div class="panel">
-          <h2 id="overHeading">Orbit Collapsed</h2>
-          <p class="panel-lead" id="overSubtitle">Your craft struck a dense anomaly core. Ready for another run?</p>
-
-          <div class="summary-grid">
-            <div>
-              <div class="summary-label">Final Score</div>
-              <div class="summary-num" id="overScore">0</div>
-            </div>
-            <div>
-              <div class="summary-label">Peak Combo</div>
-              <div class="summary-num" id="overCombo">1x</div>
-            </div>
-            <div>
-              <div class="summary-label">Worker Waves</div>
-              <div class="summary-num" id="overWaves">1</div>
-            </div>
-          </div>
-
-          <div class="panel-actions">
-            <button type="button" class="btn btn-primary" id="playAgainBtn">Play Again</button>
-            <button type="button" class="btn" id="backTitleBtn">Change Mode</button>
-          </div>
-        </div>
-      </section>
-    </main>
+    </div>
   </div>
 
-  <!-- Off-Main-Thread <py worker>: procedural gravity sector & harmonic wave generator -->
-  <py id="field_worker" worker>
+  <!-- Off-Thread <py worker>: Multi-Myr N-Body & Habitability Predictor -->
+  <py id="cosmos_worker" worker>
     import math
+    import json
 
-    def generate_sector(sector=1, count=12, wells_count=2, iterations=4000):
-        sector = int(sector)
-        count = max(4, min(28, int(count)))
-        wells_count = max(1, min(5, int(wells_count)))
-        iterations = max(200, int(iterations))
+    def forecast_system(snapshot_json="{}"):
+        data = json.loads(snapshot_json or "{}")
+        star_mass = float(data.get("star_mass", 1.0))
+        is_bh = bool(data.get("black_hole", False))
+        lum = 0.0002 if is_bh else (star_mass ** 3.5)
+        planets = data.get("planets", [])
+        progress(25, "Integrating N-body resonance…")
 
-        progress(15, f"Sector {sector}: solving orbits")
-        # Lightweight iterative field energy estimator off the UI thread
-        energy = 0.0
-        step_block = max(1, iterations // 4)
-        for i in range(iterations):
-            ang = (i * 0.01745) + sector * 0.618
-            energy += math.sin(ang * 2.1) * math.cos(ang * 0.75)
-            if (i + 1) % step_block == 0:
-                pct = min(88, 20 + int(65 * (i + 1) / iterations))
-                progress(pct, f"Sector {sector}: field {pct}%")
-
-        wells = []
-        golden = 2.399963229728653
-        for w in range(wells_count):
-            angle = (sector * 1.13) + (w * golden)
-            dist = 0.16 + ((w % 2) * 0.12)
-            wx = 0.5 + math.cos(angle) * dist
-            wy = 0.5 + math.sin(angle) * dist
-            polarity = 1 if (w % 2 == 0 or wells_count == 1) else -1
-            wells.append({
-                "x": round(wx, 4),
-                "y": round(wy, 4),
-                "polarity": polarity,
-                "strength": round(1.0 + min(1.2, sector * 0.08), 3),
+        G = 4.0 * math.pi * math.pi
+        dt = 0.0025
+        steps = 750
+        sim = []
+        for p in planets:
+            sim.append({
+                "name": p["name"],
+                "x": float(p["x"]),
+                "y": float(p["y"]),
+                "vx": float(p["vx"]),
+                "vy": float(p["vy"]),
+                "mass_solar": float(p["mass_earth"]) * 3.003e-6 * 6.0,
+                "r_min": 999.0,
+                "r_max": 0.0,
+                "ejected": False,
+                "swallowed": bool(p.get("dead", False)),
+                "water": float(p.get("water", 0.0)),
+                "rock": str(p.get("rock", "silicate")),
             })
 
-        cores = []
-        hazards = []
-        for idx in range(count):
-            a = (idx / count) * (math.pi * 2.0) + sector * 0.45
-            ring = 0.22 + ((idx % 3) * 0.1)
-            cx = max(0.08, min(0.92, 0.5 + math.cos(a) * ring))
-            cy = max(0.08, min(0.92, 0.5 + math.sin(a) * ring))
-            item = {
-                "x": round(cx, 4),
-                "y": round(cy, 4),
-                "vx": round(-math.sin(a) * (0.04 + 0.008 * min(sector, 10)), 4),
-                "vy": round(math.cos(a) * (0.04 + 0.008 * min(sector, 10)), 4),
-            }
-            if idx % 3 == 0:
-                hazards.append(item)
-            else:
-                cores.append(item)
+        horizon_r = 0.068 if is_bh else 0.045 * (star_mass ** 0.35)
+        for s in range(steps):
+            if s == 375:
+                progress(65, "Evaluating tidal stability…")
+            for i, p in enumerate(sim):
+                if p["swallowed"] or p["ejected"]:
+                    continue
+                r2 = p["x"] * p["x"] + p["y"] * p["y"]
+                r = math.sqrt(r2) if r2 > 1e-9 else 1e-4
+                if r < horizon_r:
+                    p["swallowed"] = True
+                    continue
+                if r > 14.0:
+                    p["ejected"] = True
+                    continue
+                p["r_min"] = min(p["r_min"], r)
+                p["r_max"] = max(p["r_max"], r)
+                ax = -G * star_mass * p["x"] / (r2 * r + 0.0002)
+                ay = -G * star_mass * p["y"] / (r2 * r + 0.0002)
+                for j, q in enumerate(sim):
+                    if i == j or q["swallowed"] or q["ejected"]:
+                        continue
+                    dx = q["x"] - p["x"]
+                    dy = q["y"] - p["y"]
+                    d2 = dx * dx + dy * dy + 0.006
+                    d = math.sqrt(d2)
+                    f = G * q["mass_solar"] / (d2 * d)
+                    ax += f * dx
+                    ay += f * dy
+                p["vx"] += ax * dt
+                p["vy"] += ay * dt
+                p["x"] += p["vx"] * dt
+                p["y"] += p["vy"] * dt
 
-        progress(100, f"Sector {sector} ready")
+        surviving = 0
+        habitable = 0
+        eccentricities = []
+        swallowed_names = []
+        ejected_names = []
+        for p in sim:
+            if p["swallowed"]:
+                swallowed_names.append(p["name"])
+                continue
+            if p["ejected"]:
+                ejected_names.append(p["name"])
+                continue
+            surviving += 1
+            a = max(0.05, 0.5 * (p["r_min"] + p["r_max"]))
+            ecc = (p["r_max"] - p["r_min"]) / max(1e-4, p["r_max"] + p["r_min"])
+            eccentricities.append(ecc)
+            if not is_bh and p["water"] >= 8.0 and p["rock"] != "gas":
+                flux = lum / max(0.02, a * a)
+                if 0.35 <= flux <= 2.2 and ecc < 0.35:
+                    habitable += 1
+
+        avg_ecc = sum(eccentricities) / len(eccentricities) if eccentricities else 1.0
+        stability = max(0, min(99, int(round(100.0 - avg_ecc * 120.0 - len(swallowed_names) * 14 - len(ejected_names) * 12))))
+
+        progress(100, "1.0 Gyr Ready")
         return {
-            "sector": sector,
-            "wells": wells,
-            "cores": cores,
-            "hazards": hazards,
-            "field_energy": round(abs(energy), 2),
+            "stability": stability,
+            "surviving": surviving,
+            "habitable": habitable,
+            "swallowed": swallowed_names,
+            "ejected": ejected_names,
+            "black_hole": is_bh,
         }
   </py>
 
-  <!-- Foreground 60fps Canvas Loop + WebAudio + Controls + Persistence -->
+  <!-- Main 100% Python Simulation, Physics, Canvas2D Renderer & UI -->
   <py>
     import math
     import random
+    import json
     import js
     from pyodide.ffi import create_proxy
 
-    BEST_SCORE_KEY = "pytml_orbit27_best_score"
-    BEST_WAVE_KEY = "pytml_orbit27_best_wave"
-    MUTE_KEY = "pytml_orbit27_muted"
+    G_CONST = 4.0 * math.pi * math.pi
+    BH_THRESHOLD = 8.0
 
-    # WebAudio pentatonic chord synth (zero external audio files)
-    class OrbitSynth:
+    ROCK_PROFILES = {
+        "silicate": {"label": "Silicate Basalt",   "density": 5.51, "albedo": 0.24, "greenhouse": 18.0,  "mag": 0.85, "geo": 12.0,  "color": "#B08D6A", "dark": "#4A3A2B"},
+        "iron":     {"label": "Iron-Nickel Core",  "density": 7.85, "albedo": 0.17, "greenhouse": 10.0,  "mag": 1.00, "geo": 18.0,  "color": "#94A3B8", "dark": "#334155"},
+        "carbon":   {"label": "Carbonaceous",      "density": 3.15, "albedo": 0.07, "greenhouse": 26.0,  "mag": 0.40, "geo": 15.0,  "color": "#52525B", "dark": "#18181B"},
+        "ice":      {"label": "Cryo-Ice Mantle",   "density": 1.85, "albedo": 0.64, "greenhouse": 6.0,   "mag": 0.35, "geo": 8.0,   "color": "#BFDBFE", "dark": "#475569"},
+        "magma":    {"label": "Magma Silicate",    "density": 4.75, "albedo": 0.12, "greenhouse": 110.0, "mag": 0.70, "geo": 340.0, "color": "#EA580C", "dark": "#450A0A"},
+        "gas":      {"label": "H/He Gas Envelope", "density": 1.32, "albedo": 0.42, "greenhouse": 85.0,  "mag": 1.00, "geo": 40.0,  "color": "#E2B57E", "dark": "#6B4E2E"},
+    }
+
+    PRESET_BODIES = {
+        "sol": {
+            "star_mass": 1.0,
+            "planets": [
+                {"name": "Mercury", "glyph": "☿", "a": 0.42, "angle": 0.5,  "mass": 0.06,  "rock": "iron",     "water": 0,   "ring": False, "life": 0.0},
+                {"name": "Venus",   "glyph": "♀", "a": 0.72, "angle": 2.0,  "mass": 0.82,  "rock": "magma",    "water": 2,   "ring": False, "life": 0.0},
+                {"name": "Earth",   "glyph": "⊕", "a": 1.02, "angle": 3.6,  "mass": 1.00,  "rock": "silicate", "water": 71,  "ring": False, "life": 0.96},
+                {"name": "Mars",    "glyph": "♂", "a": 1.48, "angle": 5.1,  "mass": 0.11,  "rock": "iron",     "water": 14,  "ring": False, "life": 0.12},
+                {"name": "Jupiter", "glyph": "♃", "a": 2.45, "angle": 1.1,  "mass": 318.0, "rock": "gas",      "water": 5,   "ring": False, "life": 0.0},
+                {"name": "Saturn",  "glyph": "♄", "a": 3.45, "angle": 3.9,  "mass": 95.0,  "rock": "gas",      "water": 12,  "ring": True,  "life": 0.0},
+            ],
+        },
+        "chaos": {
+            "star_mass": 1.15,
+            "planets": [
+                {"name": "Vulcan",    "glyph": "☿", "a": 0.45, "angle": 0.8, "mass": 0.35,   "rock": "magma",    "water": 0,  "ring": False, "life": 0.0},
+                {"name": "Gaia",      "glyph": "⊕", "a": 1.08, "angle": 2.6, "mass": 1.45,   "rock": "silicate", "water": 78, "ring": False, "life": 0.82},
+                {"name": "Goliath",   "glyph": "♃", "a": 1.72, "angle": 4.4, "mass": 2400.0, "rock": "gas",      "water": 0,  "ring": True,  "life": 0.0},
+                {"name": "Boreas",    "glyph": "❄", "a": 2.38, "angle": 5.8, "mass": 2.2,    "rock": "ice",      "water": 92, "ring": False, "life": 0.18},
+                {"name": "Obsidian",  "glyph": "◆", "a": 3.10, "angle": 1.5, "mass": 5.8,    "rock": "carbon",   "water": 18, "ring": False, "life": 0.05},
+                {"name": "Chronos",   "glyph": "♄", "a": 3.85, "angle": 3.3, "mass": 180.0,  "rock": "gas",      "water": 4,  "ring": True,  "life": 0.0},
+            ],
+        },
+        "critical": {
+            "star_mass": 7.40,
+            "planets": [
+                {"name": "Cinder",   "glyph": "☿", "a": 0.65, "angle": 0.4, "mass": 0.70,  "rock": "magma",    "water": 0,  "ring": False, "life": 0.0},
+                {"name": "Aurelia",  "glyph": "♀", "a": 1.25, "angle": 2.1, "mass": 1.80,  "rock": "carbon",   "water": 30, "ring": False, "life": 0.0},
+                {"name": "Thalassa", "glyph": "⊕", "a": 2.05, "angle": 4.0, "mass": 2.10,  "rock": "silicate", "water": 88, "ring": False, "life": 0.65},
+                {"name": "Valkyrie", "glyph": "♂", "a": 2.85, "angle": 5.5, "mass": 0.90,  "rock": "ice",      "water": 74, "ring": False, "life": 0.45},
+                {"name": "Hyperion", "glyph": "♃", "a": 3.60, "angle": 1.4, "mass": 420.0, "rock": "gas",      "water": 10, "ring": True,  "life": 0.0},
+                {"name": "Nyx",      "glyph": "♄", "a": 4.35, "angle": 3.2, "mass": 120.0, "rock": "ice",      "water": 95, "ring": True,  "life": 0.25},
+            ],
+        },
+    }
+
+    MUTE_KEY = "pytml_cosmic_forge_muted"
+    SPEED_MAP = {1: (0.22, 0.002), 5: (0.65, 0.025), 25: (1.25, 0.18), 100: (1.95, 0.85)}
+
+    class SpaceSynth:
         def __init__(self):
             self.ctx = None
             self.muted = bool(load(MUTE_KEY, False))
@@ -557,7 +1205,7 @@
                 pass
             return self.ctx
 
-        def tone(self, f1, f2, dur, kind="sine", vol=0.055, delay=0.0):
+        def tone(self, f1, f2, dur, kind="sine", vol=0.045, delay=0.0):
             if self.muted:
                 return
             ctx = self.ensure()
@@ -568,8 +1216,8 @@
                 osc = ctx.createOscillator()
                 gain = ctx.createGain()
                 osc.type = kind
-                osc.frequency.setValueAtTime(f1, now)
-                osc.frequency.exponentialRampToValueAtTime(max(28, f2), now + dur)
+                osc.frequency.setValueAtTime(max(24.0, f1), now)
+                osc.frequency.exponentialRampToValueAtTime(max(24.0, f2), now + dur)
                 gain.gain.setValueAtTime(vol, now)
                 gain.gain.exponentialRampToValueAtTime(0.0001, now + dur)
                 osc.connect(gain)
@@ -579,879 +1227,1203 @@
             except Exception:
                 pass
 
-        def collect(self, combo=1):
-            notes = [392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0, 1046.5]
-            f = notes[min(len(notes) - 1, max(0, combo - 1))]
-            self.tone(f, f * 1.25, 0.11, "triangle", 0.05)
+        def select(self):
+            self.tone(520.0, 680.0, 0.07, "sine", 0.03)
 
-        def pulse(self):
-            self.tone(240, 72, 0.24, "sine", 0.075)
-            self.tone(480, 180, 0.18, "triangle", 0.04, 0.02)
+        def evolve(self):
+            self.tone(440.0, 659.25, 0.14, "triangle", 0.045, 0.0)
+            self.tone(659.25, 987.77, 0.18, "sine", 0.04, 0.08)
 
-        def wave_clear(self):
-            self.tone(523.25, 659.25, 0.10, "sine", 0.045, 0.0)
-            self.tone(659.25, 783.99, 0.12, "sine", 0.05, 0.07)
-            self.tone(783.99, 1046.5, 0.16, "triangle", 0.055, 0.14)
+        def supernova(self):
+            self.tone(180.0, 32.0, 0.75, "sawtooth", 0.09, 0.0)
+            self.tone(95.0, 26.0, 0.90, "triangle", 0.07, 0.08)
+            self.tone(720.0, 140.0, 0.45, "sine", 0.05, 0.04)
 
-        def crash(self):
-            self.tone(190, 46, 0.34, "sawtooth", 0.08)
-            self.tone(120, 36, 0.38, "square", 0.045, 0.05)
-
-    synth = OrbitSynth()
-
-    DIFFICULTIES = {
-        "drift":       {"grav": 22000.0, "hazard_speed": 0.72, "max_hazards": 6},
-        "orbital":     {"grav": 33000.0, "hazard_speed": 1.0,  "max_hazards": 10},
-        "singularity": {"grav": 46000.0, "hazard_speed": 1.35, "max_hazards": 15},
-    }
-
-    state = {
-        "mode": "TITLE_MENU",      # TITLE_MENU | PLAYING | PAUSED | GAME_OVER
-        "play_kind": "arcade",     # arcade | sandbox
-        "diff": "orbital",
-        "width": 1200.0,
-        "height": 720.0,
-        "dpr": 1.0,
-        "score": 0,
-        "combo": 1,
-        "max_combo": 1,
-        "combo_timer": 0.0,
-        "best_score": int(load(BEST_SCORE_KEY, 0) or 0),
-        "best_wave": int(load(BEST_WAVE_KEY, 1) or 1),
-        "sector": 1,
-        "pulse_cd": 0.0,
-        "pulse_wave": 0.0,
-        "shake": 0.0,
-        "time": 0.0,
-        "worker_busy": False,
-        "keys": set(),
-        "pointer_active": False,
-        "pointer_x": 0.0,
-        "pointer_y": 0.0,
-        "ship": {"x": 600.0, "y": 360.0, "vx": 0.0, "vy": 0.0, "trail": [], "invuln": 0.0},
-        "wells": [],
-        "cores": [],
-        "hazards": [],
-        "particles": [],
-        "ambient": [],
-        "stars": [],
-        "shockwaves": [],
-        "popups": [],
-    }
-
-    ctx = arenaCanvas._obj.getContext("2d")
+    synth = SpaceSynth()
+    ctx = cosmosCanvas._obj.getContext("2d")
     reduced_motion = bool(js.window.matchMedia("(prefers-reduced-motion: reduce)").matches) if hasattr(js.window, "matchMedia") else False
 
-    def add_popup(x, y, text, color="#34d399"):
-        if len(state["popups"]) > 18:
-            state["popups"].pop(0)
-        state["popups"].append({"x": x, "y": y, "text": str(text), "color": color, "life": 0.95, "max_life": 0.95})
+    sim = {
+        "mode": "title",          # title | playing | paused
+        "preset": "sol",
+        "epoch_gyr": 4.54,
+        "speed": 1,
+        "selected": "2",          # "sun" or index string "0".."6"
+        "star_mass": 1.0,
+        "black_hole": False,
+        "bh_flash": 0.0,
+        "shock_r": 0.0,
+        "shock_alpha": 0.0,
+        "accretion_boost": 0.0,
+        "show_hz": True,
+        "show_trails": True,
+        "zoom": 1.0,
+        "width": 960.0,
+        "height": 680.0,
+        "dpr": 1.0,
+        "stars": [],
+        "particles": [],
+        "planets": [],
+        "raf_running": False,
+        "last_ts": None,
+        "ui_accum": 0.0,
+        "worker_dirty": False,
+        "worker_busy": False,
+        "worker_timer": 0.0,
+        "toast": "Select any world or the Sun to alter mass, crust rock, and oceans.",
+        "toast_bh": False,
+    }
 
-    @on_error
-    def recover_err(msg):
-        hudWorker.text = "Recovered"
+    BODY_BUTTONS = [
+        (selB0Btn, b0Name, b0Tag),
+        (selB1Btn, b1Name, b1Tag),
+        (selB2Btn, b2Name, b2Tag),
+        (selB3Btn, b3Name, b3Tag),
+        (selB4Btn, b4Name, b4Tag),
+        (selB5Btn, b5Name, b5Tag),
+        (selB6Btn, b6Name, b6Tag),
+    ]
 
-    @field_worker.on("progress")
-    def on_worker_prog(info):
-        label = info.get("label") or f"Sector {state['sector']}"
-        hudWorker.text = label
+    def set_toast(msg, bh=False):
+        sim["toast"] = msg
+        sim["toast_bh"] = bh
+        eventToast.text = msg
+        eventToast.toggle_class("bh", bool(bh))
 
-    def sync_sound_btn():
-        soundBtn.text = "Sound: Off" if synth.muted else "Sound: On"
+    def star_luminosity():
+        if sim["black_hole"]:
+            return 0.0002 + sim["accretion_boost"] * 0.04
+        return max(0.015, sim["star_mass"] ** 3.5)
 
-    def sync_hud():
-        hudScore.text = f"{state['score']:,}"
-        hudCombo.text = f"{state['combo']}x"
-        hudBest.text = f"{state['best_score']:,}"
-        titleBest.text = f"{state['best_score']:,}"
-        titleWave.text = str(state["best_wave"])
+    def star_classification():
+        m = sim["star_mass"]
+        if sim["black_hole"]:
+            return ("Black Hole Singularity", f"Singularity · {m:.2f} M☉", "#050507", "#A78BFA")
+        if m < 0.45:
+            return ("M-Type Red Dwarf", f"Red Dwarf · {m:.2f} M☉", "#FB7185", "#EF4444")
+        if m < 1.35:
+            return ("G2V Yellow Main Sequence", f"G2V · {m:.2f} M☉", "#FDE047", "#F59E0B")
+        if m < 3.60:
+            return ("A-Type Blue-White Star", f"Blue-White · {m:.2f} M☉", "#E0F2FE", "#60A5FA")
+        return ("O-Type Hypergiant", f"Hypergiant · {m:.2f} M☉", "#DBEAFE", "#818CF8")
 
-    def update_overlays():
-        m = state["mode"]
-        titleOverlay.toggle_class("hidden", m != "TITLE_MENU")
-        pauseOverlay.toggle_class("hidden", m != "PAUSED")
-        overOverlay.toggle_class("hidden", m != "GAME_OVER")
-        playDock.toggle_class("hidden", m != "PLAYING")
-        pauseBtn.text = "Resume" if m == "PAUSED" else ("Pause" if m == "PLAYING" else "Pause")
-        pauseBtn.disabled = m in ("TITLE_MENU", "GAME_OVER")
+    def compute_planet_radius_px(p):
+        prof = ROCK_PROFILES[p["rock"]]
+        m = max(0.04, p["mass"])
+        density = prof["density"]
+        base = ((m / density) ** 0.30) * 8.2
+        if p["rock"] == "gas":
+            base *= 1.32
+        return max(4.2, min(22.0, base))
 
-    def resize_canvas(_=None):
-        rect = arenaCanvas._obj.getBoundingClientRect()
-        w = max(320.0, float(rect.width or 960.0))
-        h = max(240.0, float(rect.height or 540.0))
-        dpr = min(2.0, float(getattr(js.window, "devicePixelRatio", 1.0) or 1.0))
-        state["width"] = w
-        state["height"] = h
-        state["dpr"] = dpr
-        arenaCanvas._obj.width = int(round(w * dpr))
-        arenaCanvas._obj.height = int(round(h * dpr))
-        if not state["stars"]:
-            init_stars()
+    def compute_planet_physics(p, dt_eff=0.0, myr_dt=0.0):
+        if p["dead"]:
+            p["temp_k"] = 0.0
+            p["stage_idx"] = 7
+            p["stage_label"] = "✖ Consumed by Singularity"
+            p["stage_tone"] = "dead"
+            p["stage_desc"] = "Crossed the tidal horizon and shredded into relativistic accretion plasma."
+            return
 
-    def init_stars():
-        w, h = state["width"], state["height"]
-        state["stars"] = [
-            {
-                "x": random.random() * w,
-                "y": random.random() * h,
-                "r": 1.2 + random.random() * 1.8,
-                "a": 0.22 + random.random() * 0.45,
-            }
-            for _ in range(52)
-        ]
+        prof = ROCK_PROFILES[p["rock"]]
+        r = max(0.08, math.hypot(p["x"], p["y"]))
+        spd_au = math.hypot(p["vx"], p["vy"])
+        p["dist_au"] = r
+        p["speed_kms"] = spd_au * 4.7405
+        lum = star_luminosity()
+        flux = lum / (r * r)
+        p["flux"] = flux
 
-    def init_ambient_swarm():
-        w, h = state["width"], state["height"]
-        state["ambient"] = []
-        palette = ("#60a5fa", "#34d399", "#93c5fd", "#f59e0b")
-        for i in range(96):
-            ang = random.random() * math.tau
-            spd = 38.0 + random.random() * 88.0
-            state["ambient"].append({
-                "x": random.random() * w,
-                "y": random.random() * h,
-                "vx": math.cos(ang) * spd,
-                "vy": math.sin(ang) * spd,
-                "color": palette[i % len(palette)],
-                "size": 2.2 + random.random() * 2.0,
-            })
+        # Dynamic albedo from rock + frozen ice vs liquid water
+        ice_frac = 0.0
+        if p["temp_k"] < 268.0 and p["water"] > 0:
+            ice_frac = min(1.0, (268.0 - p["temp_k"]) / 35.0)
+        eff_albedo = prof["albedo"] * (1.0 - 0.5 * ice_frac) + 0.68 * (0.5 * ice_frac)
+        if p["water"] > 30 and p["temp_k"] >= 268.0 and p["rock"] != "gas":
+            eff_albedo = eff_albedo * 0.8 + 0.14 * 0.2
+        p["albedo"] = max(0.05, min(0.85, eff_albedo))
 
-    def seed_default_entities():
-        w, h = state["width"], state["height"]
-        state["ship"] = {"x": w * 0.24, "y": h * 0.5, "vx": 0.0, "vy": 0.0, "trail": [], "invuln": 1.5}
-        state["wells"] = [
-            {"x": w * 0.5, "y": h * 0.5, "polarity": 1, "strength": 1.0},
-            {"x": w * 0.72, "y": h * 0.35, "polarity": -1, "strength": 0.85},
-        ]
-        state["cores"] = [
-            {"x": w * 0.38, "y": h * 0.5, "vx": 0.0, "vy": 0.0, "pulse": 0.0},
-            {"x": w * 0.52, "y": h * 0.32, "vx": 22.0, "vy": 12.0, "pulse": 1.2},
-        ]
-        state["hazards"] = []
-        state["popups"] = []
-        for _ in range(5):
-            spawn_core()
-        if state["play_kind"] == "arcade":
-            for _ in range(4):
-                spawn_hazard()
+        # Radiative equilibrium + greenhouse + geothermal + tidal heating near massive star/BH
+        t_eq = 278.0 * ((lum * (1.0 - p["albedo"])) ** 0.25) / math.sqrt(r)
+        tidal_heat = (26.0 * (sim["star_mass"] / (r * r * r))) if sim["black_hole"] else (4.0 * (sim["star_mass"] / (r * r * r)))
+        tidal_heat = min(380.0, tidal_heat)
 
-    def spawn_core():
-        w, h = state["width"], state["height"]
-        ang = random.random() * math.tau
-        state["cores"].append({
-            "x": 60.0 + random.random() * max(80.0, w - 120.0),
-            "y": 60.0 + random.random() * max(80.0, h - 120.0),
-            "vx": math.cos(ang) * 42.0,
-            "vy": math.sin(ang) * 42.0,
-            "pulse": random.random() * math.tau,
-        })
+        steam_gh = 0.0
+        if t_eq + prof["greenhouse"] > 365.0 and p["water"] > 10:
+            steam_gh = min(160.0, p["water"] * 1.45)
 
-    def spawn_hazard():
-        w, h = state["width"], state["height"]
-        ship = state["ship"]
-        for _ in range(8):
-            hx = 50.0 + random.random() * max(80.0, w - 100.0)
-            hy = 50.0 + random.random() * max(80.0, h - 100.0)
-            if math.hypot(hx - ship["x"], hy - ship["y"]) > 170.0:
-                break
-        ang = random.random() * math.tau
-        spd = (65.0 + random.random() * 55.0) * DIFFICULTIES[state["diff"]]["hazard_speed"]
-        state["hazards"].append({
-            "x": hx,
-            "y": hy,
-            "vx": math.cos(ang) * spd,
-            "vy": math.sin(ang) * spd,
-            "r": 10.5,
-        })
+        water_buffer = min(38.0, p["water"] * 0.42) if p["rock"] != "gas" else 0.0
+        target_temp = max(4.0, t_eq + prof["greenhouse"] + prof["geo"] * 0.55 + tidal_heat + steam_gh + water_buffer * 0.35)
+        if sim["bh_flash"] > 0.05:
+            target_temp += sim["bh_flash"] * 950.0 / max(0.3, r)
 
-    def burst(x, y, color, count=14, speed=180.0):
-        cap = 140
+        if dt_eff > 0.0:
+            p["temp_k"] += (target_temp - p["temp_k"]) * min(1.0, dt_eff * 2.5)
+        else:
+            p["temp_k"] = target_temp
+
+        t = p["temp_k"]
+        p["gravity_g"] = max(0.08, (p["mass"] ** 0.42) * (prof["density"] / 5.51))
+
+        # Atmosphere / water retention check under Black Hole or intense hypergiant UV
+        if myr_dt > 0.0 and prof["mag"] < 0.55 and (flux > 6.0 or sim["black_hole"]):
+            p["water"] = max(0.0, p["water"] - myr_dt * 18.0)
+
+        # Evolution stage dynamics
+        habitable_temp = 248.0 <= t <= 368.0
+        liquid_ocean = habitable_temp and p["water"] >= 12 and p["rock"] != "gas"
+
+        if myr_dt > 0.0:
+            if liquid_ocean and prof["mag"] >= 0.35:
+                p["life"] = min(1.0, p["life"] + myr_dt * 0.14 * (0.6 + prof["mag"] * 0.5))
+            elif p["rock"] == "ice" and 185.0 <= t < 248.0 and tidal_heat > 18.0 and p["water"] >= 40:
+                # Subsurface Europa-like tidal ocean
+                p["life"] = min(0.62, p["life"] + myr_dt * 0.06)
+            elif t > 430.0 or t < 150.0 or p["water"] < 4:
+                p["life"] = max(0.0, p["life"] - myr_dt * 0.42)
+
+        lv = p["life"]
+        if sim["black_hole"] and t < 160.0:
+            p["stage_idx"] = 7
+            p["stage_label"] = "❄ Cryogenic Freeze (Post-Solar)"
+            p["stage_tone"] = "ice"
+            p["stage_desc"] = "Starlight vanished behind the event horizon; oceans locked beneath kilometers of nitrogen ice."
+        elif r > 9.0:
+            p["stage_idx"] = 7
+            p["stage_label"] = "✖ Escaping Rogue World"
+            p["stage_tone"] = "warn"
+            p["stage_desc"] = "Gravitational perturbation flung this world out of bound orbit into interstellar night."
+        elif p["rock"] == "gas":
+            if p["mass"] >= 3500:
+                p["stage_idx"] = 6
+                p["stage_label"] = "▲ Brown Dwarf Ignition"
+                p["stage_tone"] = "warn"
+                p["stage_desc"] = "Deuterium pressure heats the envelope; strong gravity reshapes neighboring planets' orbits."
+            else:
+                p["stage_idx"] = 1
+                p["stage_label"] = "Gas Giant Envelope"
+                p["stage_tone"] = "ice"
+                p["stage_desc"] = "Deep metallic hydrogen core generating strong magnetospheric storms and shepherd resonances."
+        elif t > 490.0:
+            p["stage_idx"] = 0
+            p["stage_label"] = "▲ Magma / Steam Hellscape"
+            p["stage_tone"] = "dead"
+            p["stage_desc"] = "Surface rock melts or water boils into a crushing supercritical steam greenhouse."
+        elif t < 175.0:
+            if p["rock"] == "ice" and tidal_heat > 18.0 and p["water"] >= 40:
+                p["stage_idx"] = 3
+                p["stage_label"] = "● Subsurface Cryo-Ocean"
+                p["stage_tone"] = "ice"
+                p["stage_desc"] = "Tidal flexing melts a hidden liquid ocean beneath an insulating glacial crust."
+            else:
+                p["stage_idx"] = 1
+                p["stage_label"] = "❄ Frozen Lithosphere"
+                p["stage_tone"] = "ice"
+                p["stage_desc"] = "High ice albedo reflects remaining starlight, keeping chemical reaction rates dormant."
+        elif p["water"] < 10:
+            p["stage_idx"] = 1
+            p["stage_label"] = "Arid Cratered Desert"
+            p["stage_tone"] = "warn"
+            p["stage_desc"] = "Insufficient surface water to lubricate plate tectonics or assemble RNA chains."
+        elif lv >= 0.85:
+            p["stage_idx"] = 6
+            p["stage_label"] = "● Sentient Civilization"
+            p["stage_tone"] = "ok"
+            p["stage_desc"] = "Biosphere achieved industrial and orbital radiance; night-side city grids shine across continents."
+        elif lv >= 0.55:
+            p["stage_idx"] = 5
+            p["stage_label"] = "● Complex Oxygen Biosphere"
+            p["stage_tone"] = "ok"
+            p["stage_desc"] = "Multicellular reefs, forests, and stable carbonate-silicate climate regulation thrive."
+        elif lv >= 0.25:
+            p["stage_idx"] = 4
+            p["stage_label"] = "● Microbial Stromatolites"
+            p["stage_tone"] = "ok"
+            p["stage_desc"] = "Photosynthetic mats oxygenate shallow coastal seas around active crust."
+        elif lv >= 0.08:
+            p["stage_idx"] = 3
+            p["stage_label"] = "● Prebiotic Synthesis"
+            p["stage_tone"] = "ok"
+            p["stage_desc"] = "Organic lipids and amino polymers self-assemble near hydrothermal vents."
+        else:
+            p["stage_idx"] = 2
+            p["stage_label"] = "● Hydro-Basin Condensation"
+            p["stage_tone"] = "ice"
+            p["stage_desc"] = "Warm liquid oceans stabilize across the crust; prime candidate to seed life."
+
+    def spawn_particles(x, y, color, count=20, speed=0.6):
+        cap = 160
         for _ in range(count):
-            if len(state["particles"]) >= cap:
-                state["particles"].pop(0)
+            if len(sim["particles"]) >= cap:
+                sim["particles"].pop(0)
             ang = random.random() * math.tau
-            spd = speed * (0.35 + random.random() * 0.85)
-            state["particles"].append({
-                "x": x,
-                "y": y,
+            spd = speed * (0.3 + random.random() * 0.9)
+            sim["particles"].append({
+                "x": x, "y": y,
                 "vx": math.cos(ang) * spd,
                 "vy": math.sin(ang) * spd,
-                "life": 0.45 + random.random() * 0.35,
-                "max_life": 0.8,
+                "life": 0.8 + random.random() * 0.6,
+                "max_life": 1.4,
                 "color": color,
-                "size": 2.4 + random.random() * 2.2,
+                "size": 1.8 + random.random() * 2.2,
             })
 
-    async def apply_worker_sector(sector_num, heavy=False):
-        if state["worker_busy"]:
+    def trigger_black_hole(from_collapse=True):
+        if sim["black_hole"]:
             return
-        state["worker_busy"] = True
+        sim["black_hole"] = True
+        if sim["star_mass"] < BH_THRESHOLD:
+            sim["star_mass"] = 8.4
+        sim["bh_flash"] = 1.0
+        sim["shock_r"] = 0.08
+        sim["shock_alpha"] = 1.0
+        sim["accretion_boost"] = 1.0
+        spawn_particles(0.0, 0.0, "#FDE047", count=46, speed=2.6)
+        spawn_particles(0.0, 0.0, "#A78BFA", count=38, speed=1.9)
+        synth.supernova()
+        for p in sim["planets"]:
+            # Conserve partial angular momentum boost so outer planets sweep into dramatic ellipses without escaping
+            r = max(0.15, math.hypot(p["x"], p["y"]))
+            if r >= 0.75:
+                p["vx"] *= 1.65
+                p["vy"] *= 1.65
+            if ROCK_PROFILES[p["rock"]]["mag"] < 0.6:
+                p["water"] = max(0.0, p["water"] - 28.0)
+        set_toast("CORE COLLAPSE SUPERNOVA → BLACK HOLE! Inner crust shredded; surviving orbits whip into relativistic ellipses and freeze.", bh=True)
+        schedule_worker_forecast()
+        refresh_controls()
+
+    def restore_star():
+        sim["black_hole"] = False
+        sim["star_mass"] = 1.0
+        sim["bh_flash"] = 0.0
+        sim["shock_alpha"] = 0.0
+        sim["accretion_boost"] = 0.0
+        set_toast("Sol G2V Main Sequence restored at 1.00 M☉.")
+        schedule_worker_forecast()
+        refresh_controls()
+
+    def load_preset(preset_key):
+        sim["preset"] = preset_key
+        cfg = PRESET_BODIES[preset_key]
+        sim["star_mass"] = float(cfg["star_mass"])
+        sim["black_hole"] = False
+        sim["bh_flash"] = 0.0
+        sim["shock_alpha"] = 0.0
+        sim["accretion_boost"] = 0.0
+        sim["epoch_gyr"] = 4.54 if preset_key == "sol" else 2.10
+        sim["particles"] = []
+        sim["planets"] = []
+        for idx, spec in enumerate(cfg["planets"]):
+            a = float(spec["a"])
+            ang = float(spec["angle"])
+            v = math.sqrt(G_CONST * sim["star_mass"] / a)
+            p = {
+                "name": spec["name"],
+                "glyph": spec["glyph"],
+                "x": math.cos(ang) * a,
+                "y": math.sin(ang) * a,
+                "vx": -math.sin(ang) * v,
+                "vy": math.cos(ang) * v,
+                "mass": float(spec["mass"]),
+                "rock": spec["rock"],
+                "water": float(spec["water"]),
+                "ring": bool(spec.get("ring", False)),
+                "life": float(spec.get("life", 0.0)),
+                "temp_k": 288.0,
+                "dist_au": a,
+                "speed_kms": v * 4.7405,
+                "gravity_g": 1.0,
+                "albedo": 0.3,
+                "flux": 1.0,
+                "stage_idx": 1,
+                "stage_label": "Init",
+                "stage_tone": "ok",
+                "stage_desc": "",
+                "dead": False,
+                "trail": [],
+            }
+            compute_planet_physics(p, 0.0, 0.0)
+            sim["planets"].append(p)
+        sim["selected"] = "2" if len(sim["planets"]) > 2 else "sun"
+        presetSolBtn.toggle_class("active", preset_key == "sol")
+        presetChaosBtn.toggle_class("active", preset_key == "chaos")
+        presetCriticalBtn.toggle_class("active", preset_key == "critical")
+        refresh_body_buttons()
+        refresh_controls()
+        schedule_worker_forecast()
+
+    def is_biosphere_active(p):
+        if p["dead"] or p["life"] < 0.25:
+            return False
+        if sim["black_hole"] and p["temp_k"] < 160.0:
+            return False
+        if p["temp_k"] > 450.0 or p["dist_au"] > 9.0:
+            return False
+        return True
+
+    def refresh_body_buttons():
+        selSunBtn.toggle_class("active", sim["selected"] == "sun")
+        selSunBtn.toggle_class("sun-bh", sim["black_hole"])
+        sunName.text = "● Black Hole" if sim["black_hole"] else "☉ Sun Core"
+        sunTag.text = f"{sim['star_mass']:.1f}M☉"
+        for idx, (btn, name_el, tag_el) in enumerate(BODY_BUTTONS):
+            if idx < len(sim["planets"]):
+                p = sim["planets"][idx]
+                btn.css("display", "flex")
+                btn.toggle_class("active", sim["selected"] == str(idx))
+                name_el.text = f"{p['glyph']} {p['name']}"
+                if p["dead"]:
+                    tag_el.text = "DEAD"
+                elif sim["black_hole"] and p["temp_k"] < 160.0 and p["life"] >= 0.25:
+                    tag_el.text = "FROZEN"
+                elif is_biosphere_active(p) and p["life"] >= 0.45:
+                    tag_el.text = "LIFE"
+                else:
+                    tag_el.text = f"{p['dist_au']:.1f}AU"
+            else:
+                btn.css("display", "none")
+
+    def mass_to_slider(val, is_sun):
+        if is_sun:
+            return int(round(((max(0.15, min(12.0, val)) - 0.15) / (12.0 - 0.15)) * 1000))
+        lo, hi = math.log10(0.05), math.log10(4500.0)
+        frac = (math.log10(max(0.05, min(4500.0, val))) - lo) / (hi - lo)
+        return int(round(max(0.0, min(1.0, frac)) * 1000))
+
+    def slider_to_mass(s_val, is_sun):
+        frac = max(0.0, min(1.0, float(s_val) / 1000.0))
+        if is_sun:
+            return 0.15 + frac * (12.0 - 0.15)
+        lo, hi = math.log10(0.05), math.log10(4500.0)
+        return 10 ** (lo + frac * (hi - lo))
+
+    def sync_live_telemetry():
+        refresh_body_buttons()
+        if sim["selected"] == "sun":
+            lum = star_luminosity()
+            metTemp.text = "10⁷ K Disk" if sim["black_hole"] else f"{int(5778 * (sim['star_mass'] ** 0.54)):,} K"
+            metOrbit.text = "0.00 AU · Core"
+            hz_in = math.sqrt(max(0.0001, lum) / 1.1)
+            hz_out = math.sqrt(max(0.0001, lum) / 0.53)
+            metGrav.text = "∞ Horizon" if sim["black_hole"] else f"HZ {hz_in:.2f}–{hz_out:.2f} AU"
+            metFlux.text = f"{lum:.3f} L☉"
+        else:
+            p = sim["planets"][int(sim["selected"])]
+            c_deg = int(round(p["temp_k"] - 273.15))
+            sign_c = "+" if c_deg >= 0 else ""
+            metTemp.text = "Consumed" if p["dead"] else f"{int(round(p['temp_k']))} K ({sign_c}{c_deg}°C)"
+            metOrbit.text = f"{p['dist_au']:.2f} AU · {p['speed_kms']:.1f} km/s"
+            metGrav.text = f"{p['gravity_g']:.2f} g · {p['albedo']:.2f} A"
+            metFlux.text = f"{p['flux']:.2f} S⊕"
+            evoStage.text = p["stage_label"]
+            tone_cls = "evo-stage"
+            if p["stage_tone"] == "warn": tone_cls += " warn"
+            elif p["stage_tone"] == "dead": tone_cls += " dead"
+            elif p["stage_tone"] == "ice": tone_cls += " ice"
+            evoStage.class_name = tone_cls
+            evoDesc.text = p["stage_desc"]
+        sync_topbar()
+
+    def refresh_controls():
+        refresh_body_buttons()
+        if sim["selected"] == "sun":
+            title, _, _, _ = star_classification()
+            selName.text = "Black Hole Singularity" if sim["black_hole"] else "Central Star (Sun)"
+            selClass.text = title
+            if sim["black_hole"]:
+                selStatus.text = "✖ Event Horizon"
+                selStatus.class_name = "sel-status bh"
+            elif sim["star_mass"] >= 6.5:
+                selStatus.text = "▲ Near Collapse"
+                selStatus.class_name = "sel-status warn"
+            else:
+                selStatus.text = "● Hydrostatic"
+                selStatus.class_name = "sel-status"
+
+            massSlider.value = str(mass_to_slider(sim["star_mass"], True))
+            massReadout.text = f"{sim['star_mass']:.2f} M☉"
+            hintMin.text = "0.15 M☉"
+            hintMid.text = "1.0 Sol"
+            hintMax.text = "≥8.0 Black Hole"
+            rockRow.hide()
+            waterRow.hide()
+            mutateBtn.disabled = True
+            collapseBtn.text = "Restore Sol (G2V)" if sim["black_hole"] else "Collapse Sun → BH"
+
+            if sim["black_hole"]:
+                evoStage.text = "✖ Gravitational Singularity"
+                evoStage.class_name = "evo-stage dead"
+                evoDesc.text = "Mass exceeded 8.0 M☉ Tolman limit. Core collapsed; orbits tighten sharply while outer worlds freeze."
+            else:
+                evoStage.text = f"● Stellar Fusion ({sim['star_mass']:.2f} M☉)"
+                evoStage.class_name = "evo-stage warn" if sim["star_mass"] > 4.0 else "evo-stage"
+                evoDesc.text = "Slide Sun mass to 8.00 M☉ or higher to trigger Core-Collapse Supernova into a Black Hole."
+        else:
+            idx = int(sim["selected"])
+            p = sim["planets"][idx]
+            prof = ROCK_PROFILES[p["rock"]]
+            selName.text = p["name"]
+            selClass.text = f"{prof['label']} · {p['mass']:.2f} M⊕"
+            if p["dead"]:
+                selStatus.text = "✖ Consumed"
+                selStatus.class_name = "sel-status crit"
+            elif p["life"] >= 0.45:
+                selStatus.text = "● Living World"
+                selStatus.class_name = "sel-status"
+            elif p["temp_k"] > 480:
+                selStatus.text = "▲ Superheated"
+                selStatus.class_name = "sel-status warn"
+            else:
+                selStatus.text = "● Active Orbit"
+                selStatus.class_name = "sel-status"
+
+            rockRow.show()
+            waterRow.show()
+            mutateBtn.disabled = bool(p["dead"])
+            collapseBtn.text = "Restore Sol (G2V)" if sim["black_hole"] else "Collapse Sun → BH"
+
+            massSlider.value = str(mass_to_slider(p["mass"], False))
+            massReadout.text = f"{p['mass']:.2f} M⊕" if p["mass"] < 20 else f"{p['mass']:,.0f} M⊕"
+            hintMin.text = "0.05 M⊕"
+            hintMid.text = "1.0 Earth"
+            hintMax.text = "4,500 M⊕"
+
+            rockSelect.value = p["rock"]
+            densityReadout.text = f"{prof['density']:.2f} g/cm³"
+            waterSlider.value = str(int(round(p["water"])))
+            waterReadout.text = f"{int(round(p['water']))}%"
+
+        sync_live_telemetry()
+
+    def sync_topbar():
+        hudEpoch.text = f"{sim['epoch_gyr']:.2f} Gyr"
+        _, short_star, _, _ = star_classification()
+        hudStarState.text = short_star
+        hudStarState.class_name = "hud-val mono " + ("crit" if sim["black_hole"] else ("warn" if sim["star_mass"] >= 4.5 else ""))
+        living = sum(1 for p in sim["planets"] if is_biosphere_active(p))
+        hudLifeCount.text = f"{living} Active" if living else "0 Active"
+        hudLifeCount.class_name = "hud-val mono " + ("life" if living else "warn")
+        if sim["selected"] == "sun":
+            hudSelectedTemp.text = "Black Hole" if sim["black_hole"] else f"Sun · {sim['star_mass']:.2f} M☉"
+        else:
+            p = sim["planets"][int(sim["selected"])]
+            hudSelectedTemp.text = f"{p['name']} · Consumed" if p["dead"] else f"{p['name']} · {int(round(p['temp_k']))} K"
+
+    def schedule_worker_forecast():
+        sim["worker_dirty"] = True
+        sim["worker_timer"] = 0.22
+
+    async def run_worker_forecast():
+        if sim["worker_busy"]:
+            return
+        sim["worker_busy"] = True
         try:
-            w, h = state["width"], state["height"]
-            iters = 16000 if heavy else 4500
-            wc = min(4, 1 + (sector_num // 2))
-            data = await field_worker.generate_sector(sector=sector_num, count=11, wells_count=wc, iterations=iters)
-            if not isinstance(data, dict):
+            payload = {
+                "star_mass": sim["star_mass"],
+                "black_hole": sim["black_hole"],
+                "planets": [
+                    {
+                        "name": p["name"], "x": p["x"], "y": p["y"],
+                        "vx": p["vx"], "vy": p["vy"], "mass_earth": p["mass"],
+                        "water": p["water"], "rock": p["rock"], "dead": p["dead"],
+                    }
+                    for p in sim["planets"]
+                ],
+            }
+            res = await cosmos_worker.forecast_system(snapshot_json=json.dumps(payload))
+            if not isinstance(res, dict):
                 return
-            state["wells"] = [
-                {
-                    "x": float(item["x"]) * w,
-                    "y": float(item["y"]) * h,
-                    "polarity": int(item["polarity"]),
-                    "strength": float(item["strength"]),
-                }
-                for item in (data.get("wells") or [])
-            ]
-            for c in (data.get("cores") or []):
-                if len(state["cores"]) < 14:
-                    state["cores"].append({
-                        "x": float(c["x"]) * w,
-                        "y": float(c["y"]) * h,
-                        "vx": float(c["vx"]) * w * 0.45,
-                        "vy": float(c["vy"]) * h * 0.45,
-                        "pulse": random.random() * math.tau,
-                    })
-            if state["play_kind"] == "arcade":
-                cap_h = DIFFICULTIES[state["diff"]]["max_hazards"]
-                for hz in (data.get("hazards") or []):
-                    if len(state["hazards"]) < cap_h:
-                        hx = float(hz["x"]) * w
-                        hy = float(hz["y"]) * h
-                        if math.hypot(hx - state["ship"]["x"], hy - state["ship"]["y"]) > 130.0:
-                            state["hazards"].append({
-                                "x": hx,
-                                "y": hy,
-                                "vx": float(hz["vx"]) * w * 0.35,
-                                "vy": float(hz["vy"]) * h * 0.35,
-                                "r": 10.5,
-                            })
-            sec_num = data.get("sector", sector_num)
-            state["shockwaves"].append({"x": w * 0.5, "y": h * 0.5, "r": 12.0, "max_r": max(w, h) * 0.55, "color": "#60a5fa"})
-            add_popup(w * 0.5, h * 0.42, f"Worker Sector {sec_num}", "#93c5fd")
-            hudWorker.text = f"Sector {sec_num} · Active"
-            if state["mode"] == "PLAYING":
-                synth.wave_clear()
+            stab = res.get("stability", 0)
+            surv = res.get("surviving", 0)
+            hab = res.get("habitable", 0)
+            sw = res.get("swallowed", [])
+            ej = res.get("ejected", [])
+            notes = []
+            if sw:
+                notes.append(f"Swallowed: {', '.join(sw[:2])}")
+            if ej:
+                notes.append(f"Ejected: {', '.join(ej[:2])}")
+            extra = " · ".join(notes) if notes else "Orbits remain gravitationally bound."
+            workerReport.text = f"1 Gyr Resonance: {stab}% stable · {surv}/{len(sim['planets'])} worlds survive · {hab} habitable. {extra}"
         finally:
-            state["worker_busy"] = False
+            sim["worker_busy"] = False
 
-    def trigger_pulse():
-        if state["mode"] != "PLAYING" or state["pulse_cd"] > 0.0:
-            return
-        ship = state["ship"]
-        state["pulse_cd"] = 2.4
-        state["shockwaves"].append({"x": ship["x"], "y": ship["y"], "r": 14.0, "max_r": 250.0, "color": "#34d399"})
-        burst(ship["x"], ship["y"], "#34d399", count=20, speed=230.0)
-        add_popup(ship["x"], ship["y"] - 22.0, "SHOCKWAVE", "#34d399")
-        if not reduced_motion:
-            state["shake"] = max(state["shake"], 5.5)
-        synth.pulse()
-        for hz in state["hazards"]:
-            dx = hz["x"] - ship["x"]
-            dy = hz["y"] - ship["y"]
-            d = math.hypot(dx, dy)
-            if 1.0 < d < 270.0:
-                force = (270.0 - d) * 1.9
-                hz["vx"] += (dx / d) * force
-                hz["vy"] += (dy / d) * force
-        for p in state["ambient"]:
-            dx = p["x"] - ship["x"]
-            dy = p["y"] - ship["y"]
-            d = math.hypot(dx, dy)
-            if 1.0 < d < 260.0:
-                force = (260.0 - d) * 2.1
-                p["vx"] += (dx / d) * force
-                p["vy"] += (dy / d) * force
+    @cosmos_worker.on("progress")
+    def on_worker_prog(info):
+        workerProg.text = str(info.get("label") or f"{info.get('value', 0)}%")
 
-    async def start_run():
-        state["score"] = 0
-        state["combo"] = 1
-        state["max_combo"] = 1
-        state["combo_timer"] = 0.0
-        state["sector"] = 1
-        state["pulse_cd"] = 0.0
-        state["particles"] = []
-        state["shockwaves"] = []
-        state["popups"] = []
-        seed_default_entities()
-        if not state["ambient"]:
-            init_ambient_swarm()
-        state["mode"] = "PLAYING"
-        update_overlays()
-        sync_hud()
-        synth.ensure()
-        synth.wave_clear()
-        await apply_worker_sector(1, heavy=False)
-
-    def end_run():
-        state["mode"] = "GAME_OVER"
-        if state["score"] > state["best_score"]:
-            state["best_score"] = state["score"]
-            save(BEST_SCORE_KEY, state["best_score"])
-        if state["sector"] > state["best_wave"]:
-            state["best_wave"] = state["sector"]
-            save(BEST_WAVE_KEY, state["best_wave"])
-        overScore.text = f"{state['score']:,}"
-        overCombo.text = f"{state['max_combo']}x"
-        overWaves.text = str(state["sector"])
-        sync_hud()
-        update_overlays()
-        synth.crash()
-
-    # Step & physics simulation
     def step_physics(dt):
-        w, h = state["width"], state["height"]
-        grav_base = DIFFICULTIES[state["diff"]]["grav"]
-        state["time"] += dt
-        if state["shake"] > 0.0:
-            state["shake"] = max(0.0, state["shake"] - dt * 18.0)
+        if sim["bh_flash"] > 0.0:
+            sim["bh_flash"] = max(0.0, sim["bh_flash"] - dt * 0.55)
+        if sim["accretion_boost"] > 0.0:
+            sim["accretion_boost"] = max(0.0, sim["accretion_boost"] - dt * 0.25)
+        if sim["shock_alpha"] > 0.0:
+            sim["shock_r"] += dt * 3.8
+            sim["shock_alpha"] = max(0.0, sim["shock_alpha"] - dt * 0.55)
 
-        for p in state["ambient"]:
-            for well in state["wells"]:
-                dx = well["x"] - p["x"]
-                dy = well["y"] - p["y"]
-                d2 = max(480.0, dx * dx + dy * dy)
-                f = (grav_base * 0.45 * well["polarity"] * well["strength"]) / d2
-                d = math.sqrt(d2)
-                p["vx"] += (dx / d) * f * dt
-                p["vy"] += (dy / d) * f * dt
-                p["vx"] += (-dy / d) * 18.0 * well["polarity"] * dt
-                p["vy"] += (dx / d) * 18.0 * well["polarity"] * dt
-            p["vx"] *= (1.0 - min(0.35, dt * 0.55))
-            p["vy"] *= (1.0 - min(0.35, dt * 0.55))
-            p["x"] = (p["x"] + p["vx"] * dt) % w
-            p["y"] = (p["y"] + p["vy"] * dt) % h
+        orb_rate, myr_rate = SPEED_MAP[sim["speed"]]
+        dt_sim = dt * orb_rate
+        myr_dt = dt * myr_rate
+        sim["epoch_gyr"] += myr_dt
 
-        alive_parts = []
-        for pt in state["particles"]:
+        mass_factor = max(1.0, math.sqrt(sim["star_mass"]))
+        substeps = max(12, min(96, int(math.ceil(dt_sim * mass_factor / 0.004))))
+        h_dt = dt_sim / substeps
+        trail_stride = max(1, substeps // 6)
+        horizon_r = 0.085 if sim["black_hole"] else 0.08 * (sim["star_mass"] ** 0.32)
+
+        planets = sim["planets"]
+        n_p = len(planets)
+
+        for sub_idx in range(substeps):
+            sample_trail = (sub_idx % trail_stride == trail_stride - 1) or (sub_idx == substeps - 1)
+            for i in range(n_p):
+                p = planets[i]
+                if p["dead"]:
+                    continue
+                r2 = p["x"] * p["x"] + p["y"] * p["y"]
+                r = math.sqrt(r2) if r2 > 1e-8 else 1e-4
+                if r < horizon_r:
+                    p["dead"] = True
+                    sim["accretion_boost"] = min(1.5, sim["accretion_boost"] + 0.65)
+                    spawn_particles(p["x"], p["y"], "#A78BFA", count=28, speed=1.6)
+                    set_toast(f"{p['name']} crossed the tidal horizon and shredded into the accretion disk!", bh=True)
+                    refresh_controls()
+                    continue
+
+                # Central star / black hole gravity
+                ax = -G_CONST * sim["star_mass"] * p["x"] / (r2 * r + 0.0002)
+                ay = -G_CONST * sim["star_mass"] * p["y"] / (r2 * r + 0.0002)
+
+                # Mutual N-body gravitational perturbation
+                for j in range(n_p):
+                    if i == j:
+                        continue
+                    q = planets[j]
+                    if q["dead"]:
+                        continue
+                    dx = q["x"] - p["x"]
+                    dy = q["y"] - p["y"]
+                    d2 = dx * dx + dy * dy + 0.008
+                    d = math.sqrt(d2)
+                    m_q = q["mass"] * 3.003e-6 * 6.0
+                    f = G_CONST * m_q / (d2 * d)
+                    ax += f * dx
+                    ay += f * dy
+
+                p["vx"] += ax * h_dt
+                p["vy"] += ay * h_dt
+                p["x"] += p["vx"] * h_dt
+                p["y"] += p["vy"] * h_dt
+
+                if sample_trail:
+                    tr = p["trail"]
+                    if not tr or ((p["x"] - tr[-1][0]) ** 2 + (p["y"] - tr[-1][1]) ** 2) >= 0.0016:
+                        tr.append((p["x"], p["y"]))
+                        if len(tr) > 140:
+                            del tr[:-140]
+
+        for p in planets:
+            compute_planet_physics(p, dt, myr_dt)
+
+        kept_pts = []
+        for pt in sim["particles"]:
             pt["life"] -= dt
             if pt["life"] > 0.0:
                 pt["x"] += pt["vx"] * dt
                 pt["y"] += pt["vy"] * dt
-                pt["vx"] *= 0.96
-                pt["vy"] *= 0.96
-                alive_parts.append(pt)
-        state["particles"] = alive_parts
+                kept_pts.append(pt)
+        sim["particles"] = kept_pts
 
-        alive_waves = []
-        for sw in state["shockwaves"]:
-            sw["r"] += dt * 460.0
-            if sw["r"] < sw["max_r"]:
-                alive_waves.append(sw)
-        state["shockwaves"] = alive_waves
+        if sim["worker_dirty"] and not sim["worker_busy"]:
+            sim["worker_timer"] -= dt
+            if sim["worker_timer"] <= 0.0:
+                sim["worker_dirty"] = False
+                spawn(run_worker_forecast())
 
-        alive_pops = []
-        for pp in state["popups"]:
-            pp["life"] -= dt
-            pp["y"] -= dt * 28.0
-            if pp["life"] > 0.0:
-                alive_pops.append(pp)
-        state["popups"] = alive_pops
+        sim["ui_accum"] += dt
+        if sim["ui_accum"] >= 0.24:
+            sim["ui_accum"] = 0.0
+            sync_live_telemetry()
 
-        if state["mode"] != "PLAYING":
-            return
+    def init_stars():
+        w, h = sim["width"], sim["height"]
+        sim["stars"] = [
+            (random.random() * w, random.random() * h, 1.0 + random.random() * 1.6, 0.18 + random.random() * 0.55)
+            for _ in range(95)
+        ]
 
-        if state["pulse_cd"] > 0.0:
-            state["pulse_cd"] = max(0.0, state["pulse_cd"] - dt)
-            pulseBtn.text = "Shockwave (Space)" if state["pulse_cd"] <= 0.0 else f"Recharging {state['pulse_cd']:.1f}s"
-            pulseBtn.disabled = state["pulse_cd"] > 0.0
+    def resize_canvas(_=None):
+        rect = cosmosCanvas._obj.getBoundingClientRect()
+        w = max(280.0, float(rect.width or 800.0))
+        h = max(220.0, float(rect.height or 500.0))
+        dpr = min(2.0, float(getattr(js.window, "devicePixelRatio", 1.0) or 1.0))
+        sim["width"] = w
+        sim["height"] = h
+        sim["dpr"] = dpr
+        cosmosCanvas._obj.width = int(round(w * dpr))
+        cosmosCanvas._obj.height = int(round(h * dpr))
+        init_stars()
+        if sim["mode"] == "paused":
+            render_scene()
 
-        if state["combo_timer"] > 0.0:
-            state["combo_timer"] -= dt
-            if state["combo_timer"] <= 0.0:
-                state["combo"] = 1
-                sync_hud()
+    def au_scale():
+        return min(sim["width"], sim["height"]) * 0.105 * sim["zoom"]
 
-        ship = state["ship"]
-        if ship["invuln"] > 0.0:
-            ship["invuln"] = max(0.0, ship["invuln"] - dt)
+    def world_to_screen(wx, wy):
+        sc = au_scale()
+        return sim["width"] * 0.5 + wx * sc, sim["height"] * 0.5 + wy * sc
 
-        ax = 0.0
-        ay = 0.0
-        keys = state["keys"]
-        if "ArrowLeft" in keys or "KeyA" in keys: ax -= 1.0
-        if "ArrowRight" in keys or "KeyD" in keys: ax += 1.0
-        if "ArrowUp" in keys or "KeyW" in keys: ay -= 1.0
-        if "ArrowDown" in keys or "KeyS" in keys: ay += 1.0
-
-        if ax != 0.0 or ay != 0.0:
-            mag = math.hypot(ax, ay)
-            ship["vx"] += (ax / mag) * 860.0 * dt
-            ship["vy"] += (ay / mag) * 860.0 * dt
-        elif state["pointer_active"]:
-            dx = state["pointer_x"] - ship["x"]
-            dy = state["pointer_y"] - ship["y"]
-            dist = math.hypot(dx, dy)
-            if dist > 6.0:
-                pull = min(1.0, dist / 95.0)
-                ship["vx"] += (dx / dist) * 920.0 * pull * dt
-                ship["vy"] += (dy / dist) * 920.0 * pull * dt
-
-        for well in state["wells"]:
-            dx = well["x"] - ship["x"]
-            dy = well["y"] - ship["y"]
-            d2 = max(900.0, dx * dx + dy * dy)
-            f = (grav_base * 0.25 * well["polarity"] * well["strength"]) / d2
-            d = math.sqrt(d2)
-            ship["vx"] += (dx / d) * f * dt
-            ship["vy"] += (dy / d) * f * dt
-
-        ship["vx"] *= (1.0 - min(0.5, dt * 3.1))
-        ship["vy"] *= (1.0 - min(0.5, dt * 3.1))
-        spd = math.hypot(ship["vx"], ship["vy"])
-        if spd > 460.0:
-            ship["vx"] = (ship["vx"] / spd) * 460.0
-            ship["vy"] = (ship["vy"] / spd) * 460.0
-
-        ship["x"] += ship["vx"] * dt
-        ship["y"] += ship["vy"] * dt
-        if ship["x"] < 16.0:
-            ship["x"] = 16.0; ship["vx"] = abs(ship["vx"]) * 0.6
-        elif ship["x"] > w - 16.0:
-            ship["x"] = w - 16.0; ship["vx"] = -abs(ship["vx"]) * 0.6
-        if ship["y"] < 16.0:
-            ship["y"] = 16.0; ship["vy"] = abs(ship["vy"]) * 0.6
-        elif ship["y"] > h - 16.0:
-            ship["y"] = h - 16.0; ship["vy"] = -abs(ship["vy"]) * 0.6
-
-        ship["trail"].append((ship["x"], ship["y"]))
-        if len(ship["trail"]) > 22:
-            ship["trail"].pop(0)
-
-        kept_cores = []
-        for c in state["cores"]:
-            c["pulse"] += dt * 4.0
-            for well in state["wells"]:
-                dx = well["x"] - c["x"]
-                dy = well["y"] - c["y"]
-                d2 = max(1200.0, dx * dx + dy * dy)
-                f = (grav_base * 0.18 * well["polarity"] * well["strength"]) / d2
-                d = math.sqrt(d2)
-                c["vx"] += (dx / d) * f * dt
-                c["vy"] += (dy / d) * f * dt
-            c["x"] += c["vx"] * dt
-            c["y"] += c["vy"] * dt
-            if c["x"] < 20.0 or c["x"] > w - 20.0: c["vx"] *= -1.0; c["x"] = max(20.0, min(w - 20.0, c["x"]))
-            if c["y"] < 20.0 or c["y"] > h - 20.0: c["vy"] *= -1.0; c["y"] = max(20.0, min(h - 20.0, c["y"]))
-
-            if math.hypot(c["x"] - ship["x"], c["y"] - ship["y"]) < 26.0:
-                pts = 25 * state["combo"]
-                state["score"] += pts
-                state["combo"] = min(12, state["combo"] + 1)
-                state["max_combo"] = max(state["max_combo"], state["combo"])
-                state["combo_timer"] = 3.2
-                if state["score"] > state["best_score"]:
-                    state["best_score"] = state["score"]
-                    save(BEST_SCORE_KEY, state["best_score"])
-                burst(c["x"], c["y"], "#34d399", count=16, speed=200.0)
-                add_popup(c["x"], c["y"] - 10.0, f"+{pts} · {state['combo']}x", "#34d399")
-                synth.collect(state["combo"])
-                sync_hud()
-            else:
-                kept_cores.append(c)
-        state["cores"] = kept_cores
-
-        while len(state["cores"]) < 5:
-            spawn_core()
-
-        next_sector = 1 + (state["score"] // 250)
-        if next_sector > state["sector"]:
-            state["sector"] = next_sector
-            _spawn(apply_worker_sector(next_sector, heavy=False))
-
-        if state["play_kind"] != "arcade":
-            return
-
-        for hz in state["hazards"]:
-            for well in state["wells"]:
-                dx = well["x"] - hz["x"]
-                dy = well["y"] - hz["y"]
-                d2 = max(1400.0, dx * dx + dy * dy)
-                f = (grav_base * 0.35 * well["polarity"] * well["strength"]) / d2
-                d = math.sqrt(d2)
-                hz["vx"] += (dx / d) * f * dt
-                hz["vy"] += (dy / d) * f * dt
-            spd_h = math.hypot(hz["vx"], hz["vy"])
-            max_hs = 230.0 * DIFFICULTIES[state["diff"]]["hazard_speed"]
-            if spd_h > max_hs:
-                hz["vx"] = (hz["vx"] / spd_h) * max_hs
-                hz["vy"] = (hz["vy"] / spd_h) * max_hs
-            hz["x"] += hz["vx"] * dt
-            hz["y"] += hz["vy"] * dt
-            if hz["x"] < 16.0 or hz["x"] > w - 16.0: hz["vx"] *= -1.0; hz["x"] = max(16.0, min(w - 16.0, hz["x"]))
-            if hz["y"] < 16.0 or hz["y"] > h - 16.0: hz["vy"] *= -1.0; hz["y"] = max(16.0, min(h - 16.0, hz["y"]))
-
-            if ship["invuln"] <= 0.0 and math.hypot(hz["x"] - ship["x"], hz["y"] - ship["y"]) < (hz["r"] + 10.5):
-                burst(ship["x"], ship["y"], "#ef4444", count=28, speed=260.0)
-                if not reduced_motion:
-                    state["shake"] = 10.0
-                end_run()
-                return
-
-    # Fast batched vector rendering
     def render_scene():
-        w, h, dpr = state["width"], state["height"], state["dpr"]
+        w, h, dpr = sim["width"], sim["height"], sim["dpr"]
+        sc = au_scale()
+        cx, cy = w * 0.5, h * 0.5
+
         ctx.save()
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
 
-        if state["shake"] > 0.1 and not reduced_motion:
-            ctx.translate((random.random() - 0.5) * state["shake"], (random.random() - 0.5) * state["shake"])
-
-        ctx.fillStyle = "#060911"
+        # Deep space background
+        ctx.fillStyle = "#06080E"
         ctx.fillRect(0, 0, w, h)
 
-        # Distant starfield (single-call fillRect batching)
-        ctx.fillStyle = "rgba(148, 163, 184, 0.36)"
-        for s in state["stars"]:
-            sz = s["r"]
-            ctx.fillRect(s["x"], s["y"], sz, sz)
+        # Subtle background glow at center
+        bg_col = "rgba(139, 92, 246, 0.12)" if sim["black_hole"] else "rgba(245, 158, 11, 0.08)"
+        grad = ctx.createRadialGradient(cx, cy, 4.0, cx, cy, min(w, h) * 0.48)
+        grad.addColorStop(0.0, bg_col)
+        grad.addColorStop(1.0, "rgba(6, 8, 14, 0.0)")
+        ctx.fillStyle = grad
+        ctx.fillRect(0, 0, w, h)
 
-        # Gravity-warped spacetime grid (batched into one path)
-        step = 68.0
-        ctx.strokeStyle = "rgba(59, 130, 246, 0.11)"
+        # Fast batched starfield
+        for sx, sy, sr, sa in sim["stars"]:
+            ctx.fillStyle = f"rgba(226, 232, 240, {sa:.2f})"
+            ctx.fillRect(sx, sy, sr, sr)
+
+        # Reference AU rings (batched thin lines)
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.09)"
         ctx.lineWidth = 1.0
-        wells = state["wells"]
-
-        def warp(gx, gy):
-            ox, oy = gx, gy
-            for wl in wells:
-                dx = wl["x"] - gx
-                dy = wl["y"] - gy
-                d2 = dx * dx + dy * dy + 2800.0
-                pull = (2400.0 * wl["polarity"]) / d2
-                ox += dx * pull
-                oy += dy * pull
-            return ox, oy
-
-        cols = int(w // step) + 2
-        rows = int(h // step) + 2
         ctx.beginPath()
-        for c in range(cols):
-            gx = c * step
-            for r in range(rows):
-                wx, wy = warp(gx, r * step)
-                if r == 0: ctx.moveTo(wx, wy)
-                else: ctx.lineTo(wx, wy)
-        for r in range(rows):
-            gy = r * step
-            for c in range(cols):
-                wx, wy = warp(c * step, gy)
-                if c == 0: ctx.moveTo(wx, wy)
-                else: ctx.lineTo(wx, wy)
+        for au_r in (1.0, 2.0, 3.0, 4.0):
+            rr = au_r * sc
+            ctx.moveTo(cx + rr, cy)
+            ctx.arc(cx, cy, rr, 0.0, math.tau)
         ctx.stroke()
 
-        # Ambient particle swarm (fillRect is ~10x faster than individual arc FFI calls)
-        ctx.globalAlpha = 0.65
-        for p in state["ambient"]:
-            ctx.fillStyle = p["color"]
-            sz = p["size"]
-            ctx.fillRect(p["x"] - sz * 0.5, p["y"] - sz * 0.5, sz, sz)
-        ctx.globalAlpha = 1.0
-
-        # Gravity wells
-        for wl in wells:
-            r = 16.0 + math.sin(state["time"] * 3.2) * 2.5
-            col = "#3b82f6" if wl["polarity"] > 0 else "#f59e0b"
-            ctx.strokeStyle = col
-            ctx.lineWidth = 2.0
-            ctx.beginPath()
-            ctx.arc(wl["x"], wl["y"], r, 0, math.tau)
-            ctx.stroke()
-            ctx.fillStyle = col
-            ctx.globalAlpha = 0.18
-            ctx.beginPath()
-            ctx.arc(wl["x"], wl["y"], r * 2.1, 0, math.tau)
-            ctx.fill()
-            ctx.globalAlpha = 1.0
-
-        # Expanding shockwaves
-        for sw in state["shockwaves"]:
-            alpha = max(0.0, 1.0 - (sw["r"] / sw["max_r"]))
-            ctx.strokeStyle = sw["color"]
-            ctx.globalAlpha = alpha * 0.78
-            ctx.lineWidth = 2.6
-            ctx.beginPath()
-            ctx.arc(sw["x"], sw["y"], sw["r"], 0, math.tau)
-            ctx.stroke()
-        ctx.globalAlpha = 1.0
-
-        # Energy cores + rotating halo
-        for c in state["cores"]:
-            rad = 8.0 + math.sin(c["pulse"]) * 1.5
-            ctx.fillStyle = "#10b981"
-            ctx.beginPath()
-            ctx.arc(c["x"], c["y"], rad, 0, math.tau)
-            ctx.fill()
-            ctx.strokeStyle = "#a7f3d0"
-            ctx.lineWidth = 1.6
-            ctx.beginPath()
-            ctx.arc(c["x"], c["y"], rad + 4.5, 0, math.tau)
-            ctx.stroke()
-
-        # Hazards
-        if state["play_kind"] == "arcade":
-            for hz in state["hazards"]:
-                ctx.fillStyle = "#ef4444"
+        # Goldilocks Habitable Zone Ring (vanishes on Black Hole collapse)
+        if sim["show_hz"] and not sim["black_hole"]:
+            lum = star_luminosity()
+            r_in = math.sqrt(lum / 1.15) * sc
+            r_out = math.sqrt(lum / 0.48) * sc
+            r_mid = 0.5 * (r_in + r_out)
+            band_w = max(2.0, r_out - r_in)
+            if r_mid < max(w, h) * 1.4:
+                ctx.save()
+                ctx.strokeStyle = "rgba(45, 212, 191, 0.13)"
+                ctx.lineWidth = band_w
                 ctx.beginPath()
-                ctx.arc(hz["x"], hz["y"], hz["r"], 0, math.tau)
-                ctx.fill()
-                ctx.strokeStyle = "#fca5a5"
-                ctx.lineWidth = 1.5
-                ctx.beginPath()
-                ctx.arc(hz["x"], hz["y"], hz["r"] + 3.5, 0, math.tau)
+                ctx.arc(cx, cy, r_mid, 0.0, math.tau)
                 ctx.stroke()
+                ctx.restore()
 
-        # Burst particles
-        for pt in state["particles"]:
-            ctx.fillStyle = pt["color"]
-            ctx.globalAlpha = max(0.0, pt["life"] / pt["max_life"])
-            sz = pt["size"]
-            ctx.fillRect(pt["x"] - sz * 0.5, pt["y"] - sz * 0.5, sz, sz)
-        ctx.globalAlpha = 1.0
-
-        # Player craft + proximity tether + smooth polyline trail
-        if state["mode"] in ("PLAYING", "PAUSED"):
-            ship = state["ship"]
-            nearest = None
-            best_d = 175.0
-            for c in state["cores"]:
-                d = math.hypot(c["x"] - ship["x"], c["y"] - ship["y"])
-                if d < best_d:
-                    best_d = d
-                    nearest = c
-            if nearest is not None:
-                ctx.strokeStyle = "rgba(52, 211, 153, 0.28)"
-                ctx.lineWidth = 1.4
-                ctx.beginPath()
-                ctx.moveTo(ship["x"], ship["y"])
-                ctx.lineTo(nearest["x"], nearest["y"])
-                ctx.stroke()
-
-            trail = ship["trail"]
-            if len(trail) > 1:
-                ctx.strokeStyle = "rgba(96, 165, 250, 0.55)"
-                ctx.lineWidth = 3.0
-                ctx.beginPath()
-                ctx.moveTo(trail[0][0], trail[0][1])
-                for pt in trail[1:]:
-                    ctx.lineTo(pt[0], pt[1])
-                ctx.stroke()
-
-            ang = math.atan2(ship["vy"], ship["vx"]) if math.hypot(ship["vx"], ship["vy"]) > 8.0 else 0.0
+        # Supernova Shockwave
+        if sim["shock_alpha"] > 0.02:
             ctx.save()
-            ctx.translate(ship["x"], ship["y"])
-            ctx.rotate(ang)
-            if ship["invuln"] > 0.0 and int(state["time"] * 12) % 2 == 0:
-                ctx.globalAlpha = 0.5
-            ctx.fillStyle = "#eef3fc"
-            ctx.strokeStyle = "#60a5fa"
-            ctx.lineWidth = 2.0
+            ctx.strokeStyle = f"rgba(253, 224, 71, {sim['shock_alpha'] * 0.7:.2f})"
+            ctx.lineWidth = 3.5
             ctx.beginPath()
-            ctx.moveTo(14.0, 0.0)
-            ctx.lineTo(-10.0, 8.5)
-            ctx.lineTo(-5.0, 0.0)
-            ctx.lineTo(-10.0, -8.5)
-            ctx.closePath()
-            ctx.fill()
+            ctx.arc(cx, cy, sim["shock_r"] * sc, 0.0, math.tau)
             ctx.stroke()
             ctx.restore()
 
-        # Floating score / sector callouts
-        if state["popups"]:
-            ctx.font = "600 13px 'JetBrains Mono', monospace"
-            ctx.textAlign = "center"
-            for pp in state["popups"]:
-                ctx.globalAlpha = max(0.0, pp["life"] / pp["max_life"])
-                ctx.fillStyle = pp["color"]
-                ctx.fillText(pp["text"], pp["x"], pp["y"])
+        # Planet Trails
+        if sim["show_trails"]:
+            for p in sim["planets"]:
+                if p["dead"] or len(p["trail"]) < 2:
+                    continue
+                prof = ROCK_PROFILES[p["rock"]]
+                ctx.strokeStyle = "#34D399" if p["life"] >= 0.45 else prof["color"]
+                ctx.globalAlpha = 0.28
+                ctx.lineWidth = 1.3
+                ctx.beginPath()
+                for k, (tx, ty) in enumerate(p["trail"]):
+                    px, py = world_to_screen(tx, ty)
+                    if k == 0:
+                        ctx.moveTo(px, py)
+                    else:
+                        ctx.lineTo(px, py)
+                ctx.stroke()
             ctx.globalAlpha = 1.0
+
+        # Central Star or Black Hole
+        if sim["black_hole"]:
+            bh_r = max(12.0, min(28.0, 12.0 + (sim["star_mass"] - 8.0) * 2.5)) * math.sqrt(sim["zoom"])
+            # Relativistic accretion disk
+            ctx.save()
+            ctx.translate(cx, cy)
+            ctx.rotate(-0.34)
+            disk_g = ctx.createRadialGradient(0.0, 0.0, bh_r * 0.9, 0.0, 0.0, bh_r * 3.4)
+            disk_g.addColorStop(0.0, "rgba(253, 230, 138, 0.95)")
+            disk_g.addColorStop(0.32, "rgba(245, 158, 11, 0.72)")
+            disk_g.addColorStop(0.68, "rgba(139, 92, 246, 0.38)")
+            disk_g.addColorStop(1.0, "rgba(6, 8, 14, 0.0)")
+            ctx.fillStyle = disk_g
+            ctx.scale(1.0, 0.34)
+            ctx.beginPath()
+            ctx.arc(0.0, 0.0, bh_r * 3.4, 0.0, math.tau)
+            ctx.fill()
+            ctx.restore()
+
+            # Roche Tidal Disruption Ring + Photon Ring + Event Horizon Shadow
+            ctx.strokeStyle = "rgba(167, 139, 250, 0.35)"
+            ctx.lineWidth = 1.0
+            ctx.setLineDash([3, 3])
+            ctx.beginPath()
+            ctx.arc(cx, cy, 0.085 * sc, 0.0, math.tau)
+            ctx.stroke()
+            ctx.setLineDash([])
+
+            ctx.strokeStyle = "#FDE68A"
+            ctx.lineWidth = 2.0
+            ctx.beginPath()
+            ctx.arc(cx, cy, bh_r * 1.12, 0.0, math.tau)
+            ctx.stroke()
+
+            ctx.fillStyle = "#000000"
+            ctx.beginPath()
+            ctx.arc(cx, cy, bh_r, 0.0, math.tau)
+            ctx.fill()
+        else:
+            _, _, core_c, halo_c = star_classification()
+            sun_r = max(11.0, min(32.0, 13.5 * (sim["star_mass"] ** 0.28))) * math.sqrt(sim["zoom"])
+            sg = ctx.createRadialGradient(cx, cy, sun_r * 0.2, cx, cy, sun_r * 2.7)
+            sg.addColorStop(0.0, "#FFFFFF")
+            sg.addColorStop(0.35, core_c)
+            sg.addColorStop(0.65, halo_c)
+            sg.addColorStop(1.0, "rgba(6, 8, 14, 0.0)")
+            ctx.fillStyle = sg
+            ctx.beginPath()
+            ctx.arc(cx, cy, sun_r * 2.7, 0.0, math.tau)
+            ctx.fill()
+
+            ctx.fillStyle = core_c
+            ctx.beginPath()
+            ctx.arc(cx, cy, sun_r, 0.0, math.tau)
+            ctx.fill()
+
+        if sim["selected"] == "sun":
+            sel_r = 24.0 * math.sqrt(sim["zoom"])
+            ctx.strokeStyle = "#2DD4BF"
+            ctx.lineWidth = 1.4
+            ctx.setLineDash([4, 4])
+            ctx.beginPath()
+            ctx.arc(cx, cy, sel_r, 0.0, math.tau)
+            ctx.stroke()
+            ctx.setLineDash([])
+
+        # Planets
+        for idx, p in enumerate(sim["planets"]):
+            if p["dead"]:
+                continue
+            px, py = world_to_screen(p["x"], p["y"])
+            pr = compute_planet_radius_px(p) * max(0.75, min(1.5, math.sqrt(sim["zoom"])))
+            prof = ROCK_PROFILES[p["rock"]]
+
+            # Planetary rings behind/around Saturn or boosted gas giants
+            if p["ring"] or (p["rock"] == "gas" and p["mass"] >= 700.0):
+                ctx.save()
+                ctx.translate(px, py)
+                ctx.rotate(-0.38)
+                ctx.strokeStyle = "rgba(226, 181, 126, 0.45)"
+                ctx.lineWidth = max(2.0, pr * 0.26)
+                ctx.scale(1.0, 0.34)
+                ctx.beginPath()
+                ctx.arc(0.0, 0.0, pr * 1.95, 0.0, math.tau)
+                ctx.stroke()
+                ctx.restore()
+
+            # Iron magnetosphere arc
+            if prof["mag"] >= 0.95 and p["rock"] == "iron":
+                ctx.strokeStyle = "rgba(96, 165, 250, 0.28)"
+                ctx.lineWidth = 1.0
+                ctx.beginPath()
+                ctx.arc(px, py, pr + 4.0, 0.0, math.tau)
+                ctx.stroke()
+
+            # Base sphere fill + ocean / ice / magma / life shading
+            if p["temp_k"] < 235.0 and p["water"] >= 25 and p["rock"] != "gas":
+                base_col = "#DBEAFE"
+            elif p["rock"] == "magma" or p["temp_k"] > 700.0:
+                base_col = "#F97316"
+            elif p["water"] >= 50 and 245.0 <= p["temp_k"] <= 375.0 and p["rock"] != "gas":
+                base_col = "#0284C7"
+            else:
+                base_col = prof["color"]
+
+            ctx.fillStyle = base_col
+            ctx.beginPath()
+            ctx.arc(px, py, pr, 0.0, math.tau)
+            ctx.fill()
+
+            # Continents / Biosphere emerald tint
+            if p["life"] >= 0.35 and p["rock"] != "gas":
+                ctx.fillStyle = "#10B981"
+                ctx.beginPath()
+                ctx.arc(px - pr * 0.22, py - pr * 0.14, pr * 0.42, 0.0, math.tau)
+                ctx.fill()
+
+            # Night-side shadow terminator oriented away from center (cx, cy)
+            dx_s, dy_s = px - cx, py - cy
+            d_s = math.hypot(dx_s, dy_s) or 1.0
+            nx, ny = dx_s / d_s, dy_s / d_s
+            ctx.fillStyle = "rgba(2, 4, 10, 0.54)"
+            ctx.beginPath()
+            ang_away = math.atan2(ny, nx)
+            ctx.arc(px, py, pr + 0.3, ang_away - math.pi * 0.52, ang_away + math.pi * 0.52)
+            ctx.closePath()
+            ctx.fill()
+
+            # Selection indicator + crisp single-line label
+            is_sel = sim["selected"] == str(idx)
+            if is_sel:
+                ctx.strokeStyle = "#2DD4BF"
+                ctx.lineWidth = 1.6
+                ctx.beginPath()
+                ctx.arc(px, py, pr + 5.5, 0.0, math.tau)
+                ctx.stroke()
+
+            if is_sel or pr >= 6.0 or p["life"] >= 0.4:
+                ctx.font = "600 11px 'JetBrains Mono', monospace"
+                ctx.fillStyle = "#2DD4BF" if is_sel else "rgba(226, 232, 240, 0.78)"
+                ctx.textBaseline = "middle"
+                ctx.fillText(p["name"].upper(), px + pr + 8.0, py)
+
+        # Particles
+        for pt in sim["particles"]:
+            px, py = world_to_screen(pt["x"], pt["y"])
+            ctx.globalAlpha = max(0.0, min(1.0, pt["life"] / pt["max_life"]))
+            ctx.fillStyle = pt["color"]
+            ctx.fillRect(px, py, pt["size"], pt["size"])
+        ctx.globalAlpha = 1.0
 
         ctx.restore()
 
-    _last_ts = None
-    _loop_active = True
+    def frame_loop(ts):
+        if not sim["raf_running"]:
+            return
+        now = float(ts) / 1000.0
+        if sim["last_ts"] is None:
+            sim["last_ts"] = now - (1.0 / 60.0)
+        dt = min(0.05, max(0.001, now - sim["last_ts"]))
+        sim["last_ts"] = now
+
+        if sim["mode"] in ("title", "playing"):
+            step_physics(dt)
+        render_scene()
+
+        if sim["mode"] != "paused":
+            js.requestAnimationFrame(raf_proxy)
+        else:
+            sim["raf_running"] = False
+
+    raf_proxy = create_proxy(frame_loop)
 
     def ensure_loop():
-        global _loop_active, _last_ts
-        if not _loop_active:
-            _loop_active = True
-            _last_ts = None
-            js.requestAnimationFrame(_raf_proxy)
+        if sim["mode"] != "paused" and not sim["raf_running"]:
+            sim["raf_running"] = True
+            sim["last_ts"] = None
+            js.requestAnimationFrame(raf_proxy)
 
-    def frame_loop(ts):
-        global _last_ts, _loop_active
-        ts = float(ts) / 1000.0
-        if _last_ts is None:
-            _last_ts = ts
-        dt = min(0.05, max(0.001, ts - _last_ts))
-        _last_ts = ts
-        step_physics(dt)
-        render_scene()
-        if state["mode"] == "PAUSED":
-            _loop_active = False
-            return
-        js.requestAnimationFrame(_raf_proxy)
-
-    _raf_proxy = create_proxy(frame_loop)
-
-    # Wire UI controls with 2.7 @on decorators
-    def set_mode_choice(kind):
-        state["play_kind"] = kind
-        modeArcadeBtn.toggle_class("active", kind == "arcade")
-        modeSandboxBtn.toggle_class("active", kind == "sandbox")
-
-    def set_diff_choice(d):
-        state["diff"] = d
-        diffChillBtn.toggle_class("active", d == "drift")
-        diffClassicBtn.toggle_class("active", d == "orbital")
-        diffOverdriveBtn.toggle_class("active", d == "singularity")
-
-    @on(modeArcadeBtn)
-    def _pick_arcade(): set_mode_choice("arcade")
-
-    @on(modeSandboxBtn)
-    def _pick_sandbox(): set_mode_choice("sandbox")
-
-    @on(diffChillBtn)
-    def _pick_drift(): set_diff_choice("drift")
-
-    @on(diffClassicBtn)
-    def _pick_orbital(): set_diff_choice("orbital")
-
-    @on(diffOverdriveBtn)
-    def _pick_sing(): set_diff_choice("singularity")
-
-    @on(startBtn)
-    async def _on_start():
-        ensure_loop()
-        await start_run()
-
-    @on(playAgainBtn)
-    async def _on_again():
-        ensure_loop()
-        await start_run()
-
-    @on(resumeBtn)
-    def _on_resume():
-        if state["mode"] == "PAUSED":
-            state["mode"] = "PLAYING"
-            update_overlays()
+    def sync_mode(new_mode):
+        sim["mode"] = new_mode
+        document.body.setAttribute("data-state", new_mode)
+        titleOverlay.toggle_class("hidden", new_mode != "title")
+        pauseBtn.text = "Resume" if new_mode == "paused" else "Pause"
+        pauseBtn.toggle_class("paused-active", new_mode == "paused")
+        if new_mode == "paused":
+            sim["raf_running"] = False
+            render_scene()
+        else:
             ensure_loop()
+
+    # ---- Pure Python UI Event Bindings ----
+
+    @on(launchBtn)
+    def handle_launch():
+        synth.ensure()
+        synth.select()
+        sync_mode("playing")
+        refresh_controls()
+
+    @on(presetSolBtn)
+    def pick_sol():
+        load_preset("sol")
+        synth.select()
+        render_scene()
+
+    @on(presetChaosBtn)
+    def pick_chaos():
+        load_preset("chaos")
+        synth.select()
+        render_scene()
+
+    @on(presetCriticalBtn)
+    def pick_critical():
+        load_preset("critical")
+        synth.select()
+        render_scene()
+
+    @on(selSunBtn)
+    def select_sun():
+        sim["selected"] = "sun"
+        synth.select()
+        refresh_controls()
+        render_scene()
+
+    def make_body_picker(idx):
+        def _pick():
+            if idx < len(sim["planets"]):
+                sim["selected"] = str(idx)
+                synth.select()
+                refresh_controls()
+                render_scene()
+        return _pick
+
+    for b_idx, (b_el, _, _) in enumerate(BODY_BUTTONS):
+        b_el.on("click", make_body_picker(b_idx))
+
+    @on(cosmosCanvas, "click")
+    def click_canvas(ev):
+        lx = ev.x - cosmosCanvas.x
+        ly = ev.y - cosmosCanvas.y
+        cx, cy = sim["width"] * 0.5, sim["height"] * 0.5
+        best = ("sun", math.hypot(lx - cx, ly - cy))
+        for idx, p in enumerate(sim["planets"]):
+            if p["dead"]:
+                continue
+            px, py = world_to_screen(p["x"], p["y"])
+            dist = math.hypot(lx - px, ly - py)
+            if dist < best[1] and dist < 34.0:
+                best = (str(idx), dist)
+        if best[0] == "sun" and best[1] > 40.0:
+            return
+        sim["selected"] = best[0]
+        synth.select()
+        refresh_controls()
+        render_scene()
+
+    @on(massSlider, "input")
+    def on_mass_change():
+        if sim["selected"] == "sun":
+            new_m = slider_to_mass(massSlider.num, True)
+            sim["star_mass"] = new_m
+            if new_m >= BH_THRESHOLD and not sim["black_hole"]:
+                trigger_black_hole(from_collapse=True)
+            elif new_m < BH_THRESHOLD and sim["black_hole"]:
+                restore_star()
+                sim["star_mass"] = new_m
+        else:
+            p = sim["planets"][int(sim["selected"])]
+            p["mass"] = slider_to_mass(massSlider.num, False)
+            compute_planet_physics(p, 0.0, 0.0)
+        refresh_controls()
+        render_scene()
+        schedule_worker_forecast()
+
+    @on(rockSelect, "change")
+    def on_rock_change():
+        if sim["selected"] == "sun":
+            return
+        p = sim["planets"][int(sim["selected"])]
+        p["rock"] = str(rockSelect.value)
+        if p["rock"] == "gas":
+            p["mass"] = max(p["mass"], 45.0)
+        compute_planet_physics(p, 0.0, 0.0)
+        synth.select()
+        refresh_controls()
+        render_scene()
+        schedule_worker_forecast()
+
+    @on(waterSlider, "input")
+    def on_water_change():
+        if sim["selected"] == "sun":
+            return
+        p = sim["planets"][int(sim["selected"])]
+        p["water"] = float(waterSlider.num)
+        compute_planet_physics(p, 0.0, 0.0)
+        refresh_controls()
+        render_scene()
+        schedule_worker_forecast()
+
+    @on(mutateBtn)
+    def on_mutate_life():
+        if sim["selected"] == "sun":
+            return
+        p = sim["planets"][int(sim["selected"])]
+        if p["dead"]:
+            return
+        if p["rock"] == "gas":
+            p["rock"] = "silicate"
+            p["mass"] = 1.6
+        if p["water"] < 35.0:
+            p["water"] = 64.0
+        p["life"] = min(1.0, max(0.38, p["life"] + 0.34))
+        compute_planet_physics(p, 0.0, 0.0)
+        spawn_particles(p["x"], p["y"], "#2DD4BF", count=26, speed=0.85)
+        synth.evolve()
+        set_toast(f"Seeded adaptive organic cycle on {p['name']} ({int(round(p['water']))}% ocean, {ROCK_PROFILES[p['rock']]['label']}).")
+        refresh_controls()
+        render_scene()
+        schedule_worker_forecast()
+
+    @on(collapseBtn)
+    def on_collapse_click():
+        if sim["black_hole"]:
+            restore_star()
+        else:
+            sim["star_mass"] = 9.5
+            trigger_black_hole(from_collapse=True)
+        render_scene()
+
+    @on(spawnWorldBtn)
+    def on_spawn_world():
+        if len(sim["planets"]) >= 7:
+            set_toast("Maximum 7 orbital bodies active in sandbox.", bh=False)
+            return
+        a = 1.25 + random.random() * 1.9
+        ang = random.random() * math.tau
+        v = math.sqrt(G_CONST * sim["star_mass"] / a)
+        rock = random.choice(["silicate", "ice", "carbon", "iron", "magma"])
+        w_cov = float(random.randint(15, 92))
+        new_p = {
+            "name": "Kepler-X",
+            "glyph": "✦",
+            "x": math.cos(ang) * a,
+            "y": math.sin(ang) * a,
+            "vx": -math.sin(ang) * v,
+            "vy": math.cos(ang) * v,
+            "mass": 1.4,
+            "rock": rock,
+            "water": w_cov,
+            "ring": False,
+            "life": 0.15,
+            "temp_k": 288.0,
+            "dist_au": a,
+            "speed_kms": v * 4.7405,
+            "gravity_g": 1.0,
+            "albedo": 0.3,
+            "flux": 1.0,
+            "stage_idx": 2,
+            "stage_label": "Seeded",
+            "stage_tone": "ok",
+            "stage_desc": "",
+            "dead": False,
+            "trail": [],
+        }
+        compute_planet_physics(new_p, 0.0, 0.0)
+        sim["planets"].append(new_p)
+        sim["selected"] = str(len(sim["planets"]) - 1)
+        spawn_particles(new_p["x"], new_p["y"], "#60A5FA", count=22, speed=0.6)
+        synth.evolve()
+        set_toast(f"Formed new {ROCK_PROFILES[rock]['label']} world at {a:.2f} AU.")
+        refresh_controls()
+        render_scene()
+        schedule_worker_forecast()
+
+    @on(forecastBtn)
+    def on_forecast_btn():
+        spawn(run_worker_forecast())
+
+    def set_speed(val):
+        sim["speed"] = val
+        spd1Btn.toggle_class("active", val == 1)
+        spd5Btn.toggle_class("active", val == 5)
+        spd25Btn.toggle_class("active", val == 25)
+        spd100Btn.toggle_class("active", val == 100)
+        synth.select()
+
+    @on(spd1Btn)
+    def _s1(): set_speed(1)
+    @on(spd5Btn)
+    def _s5(): set_speed(5)
+    @on(spd25Btn)
+    def _s25(): set_speed(25)
+    @on(spd100Btn)
+    def _s100(): set_speed(100)
 
     @on(pauseBtn)
-    def _on_pause_btn():
-        if state["mode"] == "PLAYING":
-            state["mode"] = "PAUSED"
-            update_overlays()
-        elif state["mode"] == "PAUSED":
-            state["mode"] = "PLAYING"
-            update_overlays()
-            ensure_loop()
-
-    @on(menuBtn)
-    def _on_menu():
-        state["mode"] = "TITLE_MENU"
-        update_overlays()
-        ensure_loop()
-
-    @on(backTitleBtn)
-    def _on_back_title():
-        state["mode"] = "TITLE_MENU"
-        update_overlays()
-        ensure_loop()
+    def on_pause_toggle():
+        if sim["mode"] == "playing":
+            sync_mode("paused")
+        elif sim["mode"] == "paused":
+            sync_mode("playing")
 
     @on(soundBtn)
-    def _on_sound():
+    def on_sound_toggle():
         synth.muted = not synth.muted
         save(MUTE_KEY, synth.muted)
-        sync_sound_btn()
+        soundBtn.text = "Sound: Off" if synth.muted else "Sound: On"
 
-    @on(pulseBtn)
-    def _on_pulse_click(): trigger_pulse()
+    @on(resetBtn)
+    def on_reset():
+        load_preset(sim["preset"])
+        set_toast("Solar system reset to initial orbital conditions.")
+        render_scene()
 
-    @on(addWellBtn)
-    def _on_add_well():
-        w, h = state["width"], state["height"]
-        pol = 1 if len(state["wells"]) % 2 == 0 else -1
-        state["wells"].append({
-            "x": 90.0 + random.random() * max(100.0, w - 180.0),
-            "y": 90.0 + random.random() * max(100.0, h - 180.0),
-            "polarity": pol,
-            "strength": 1.1,
-        })
-        synth.collect(len(state["wells"]))
+    @on(hzToggleBtn)
+    def on_hz_toggle():
+        sim["show_hz"] = not sim["show_hz"]
+        hzToggleBtn.text = "Habitable Zone: On" if sim["show_hz"] else "Habitable Zone: Off"
+        hzToggleBtn.toggle_class("active", sim["show_hz"])
+        render_scene()
 
-    @on(clearWellsBtn)
-    def _on_clear_wells():
-        w, h = state["width"], state["height"]
-        state["wells"] = [{"x": w * 0.5, "y": h * 0.5, "polarity": 1, "strength": 1.0}]
+    @on(trailsToggleBtn)
+    def on_trails_toggle():
+        sim["show_trails"] = not sim["show_trails"]
+        trailsToggleBtn.text = "Trails: On" if sim["show_trails"] else "Trails: Off"
+        trailsToggleBtn.toggle_class("active", sim["show_trails"])
+        render_scene()
 
-    @on(workerRaceBtn)
-    async def _on_worker_race():
-        state["sector"] += 1
-        await apply_worker_sector(state["sector"], heavy=True)
+    @on(zoomInBtn)
+    def on_zoom_in():
+        sim["zoom"] = min(2.4, sim["zoom"] * 1.2)
+        render_scene()
 
-    # Canvas pointer steering + sandbox well placement
-    @on(arenaCanvas, "pointerdown")
-    def _ptr_down(ev):
-        rect = arenaCanvas._obj.getBoundingClientRect()
-        px = float(ev.get("x", ev.get("clientX", 0))) - float(rect.left)
-        py = float(ev.get("y", ev.get("clientY", 0))) - float(rect.top)
-        state["pointer_active"] = True
-        state["pointer_x"] = px
-        state["pointer_y"] = py
-        if state["mode"] == "PLAYING" and state["play_kind"] == "sandbox":
-            pol = -1 if ev.get("button", 0) == 2 else 1
-            state["wells"].append({"x": px, "y": py, "polarity": pol, "strength": 1.15})
-            if len(state["wells"]) > 6:
-                state["wells"].pop(0)
-            burst(px, py, "#60a5fa", count=10, speed=140.0)
-            synth.collect(2)
+    @on(zoomOutBtn)
+    def on_zoom_out():
+        sim["zoom"] = max(0.45, sim["zoom"] / 1.2)
+        render_scene()
 
-    @on(arenaCanvas, "pointermove")
-    def _ptr_move(ev):
-        rect = arenaCanvas._obj.getBoundingClientRect()
-        state["pointer_x"] = float(ev.get("x", ev.get("clientX", 0))) - float(rect.left)
-        state["pointer_y"] = float(ev.get("y", ev.get("clientY", 0))) - float(rect.top)
+    @on(zoomFitBtn)
+    def on_zoom_fit():
+        sim["zoom"] = 1.0
+        render_scene()
 
-    @on(arenaCanvas, "pointerup")
-    def _ptr_up(_):
-        state["pointer_active"] = False
+    @on(document, "keydown")
+    def handle_keys(ev):
+        k = str(ev.key or "").lower()
+        tag = str(getattr(js.document.activeElement, "tagName", "") or "").lower()
+        if sim["mode"] == "title" and k in ("enter", " "):
+            sync_mode("playing")
+            refresh_controls()
+            return
+        if tag in ("input", "select", "textarea"):
+            return
+        if k in ("p", "escape") and sim["mode"] in ("playing", "paused"):
+            on_pause_toggle()
 
-    @on(arenaCanvas, "pointercancel")
-    def _ptr_cancel(_):
-        state["pointer_active"] = False
+    resize_proxy = create_proxy(resize_canvas)
+    js.window.addEventListener("resize", resize_proxy)
 
-    def _on_keydown(ev):
-        code = str(ev.code or "")
-        if code in ("ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"):
-            try: ev.preventDefault()
-            except Exception: pass
-        state["keys"].add(code)
-        if code == "Space":
-            trigger_pulse()
-        elif code in ("KeyP", "Escape"):
-            if state["mode"] == "PLAYING":
-                state["mode"] = "PAUSED"
-                update_overlays()
-            elif state["mode"] == "PAUSED":
-                state["mode"] = "PLAYING"
-                update_overlays()
-                ensure_loop()
-
-    def _on_keyup(ev):
-        state["keys"].discard(str(ev.code or ""))
-
-    js.window.addEventListener("keydown", create_proxy(_on_keydown))
-    js.window.addEventListener("keyup", create_proxy(_on_keyup))
-    js.window.addEventListener("resize", create_proxy(resize_canvas))
-
+    # Boot sequence
+    soundBtn.text = "Sound: Off" if synth.muted else "Sound: On"
     resize_canvas()
-    init_ambient_swarm()
-    seed_default_entities()
-    sync_sound_btn()
-    sync_hud()
-    update_overlays()
-    js.requestAnimationFrame(_raf_proxy)
+    load_preset("sol")
+    qp = params()
+    if qp.get("autostart") in ("1", "true", "yes"):
+        sync_mode("playing")
+    else:
+        sync_mode("title")
   </py>
 </body>
 </html>

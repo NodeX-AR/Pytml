@@ -351,8 +351,8 @@ test('Element exposes disabled property and examples/orbit-2-7.html renders <py 
   assert.match(src, /set disabled\(/);
 
   const orbit = await readFile('examples/orbit-2-7.html', 'utf8');
-  assert.match(orbit, /<py id="field_worker" worker>/);
-  assert.match(orbit, /await field_worker\.generate_sector/);
+  assert.match(orbit, /<py id="cosmos_worker" worker>/);
+  assert.match(orbit, /await cosmos_worker\.forecast_system/);
 });
 
 

@@ -23,7 +23,12 @@ export default async function handler(req, res) {
     if (getRes.ok) {
       const data = await getRes.json();
       const content = Buffer.from(data.content, 'base64').toString('utf-8');
-      count = parseInt(content) || 0;
+      try {
+        const parsed = JSON.parse(content);
+        count = Number(parsed?.total ?? parsed) || 0;
+      } catch {
+        count = parseInt(content, 10) || 0;
+      }
     }
 
     const svg = `

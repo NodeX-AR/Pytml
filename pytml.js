@@ -2166,7 +2166,6 @@ async def clipboard_copy(text): await js.pytmlInstance.clipboard_write(str(text)
 async def clipboard_read(): return await js.pytmlInstance.clipboard_read()
 def alert(message): return js.pytmlInstance.alert(str(message))
 def confirm(message): return bool(js.pytmlInstance.confirm(str(message)))
-def download(data, filename, mime='text/plain;charset=utf-8'): return js.pytmlInstance.download(data, filename, mime)
 def gamepads(): return js.pytmlInstance.gamepads()
 def storage_get(key, fallback=None): return js.pytmlInstance.storage_get(key, fallback)
 def storage_set(key, value): return js.pytmlInstance.storage_set(key, value)
@@ -2177,9 +2176,6 @@ def escape(text):
         return _html_escape.escape(str(text))
     s = str(text)
     return s.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;').replace('"', '&quot;')
-def install(requirements, **kwargs):
-    import micropip
-    return micropip.install(requirements, **kwargs)
 
 
 # ---- Pytml 2.7.0 Beginner Helpers -------------------------------------------

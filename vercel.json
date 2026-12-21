@@ -7,8 +7,8 @@
   },
   "rewrites": [
     {
-      "source": "/HOF",
-      "destination": "/HOF.md"
+      "source": "/HOF.md",
+      "destination": "/HOF"
     },
     {
       "source": "/:path(.*\\.py)",
@@ -17,7 +17,7 @@
   ],
   "headers": [
     {
-      "source": "/HOF.md",
+      "source": "/HOF",
       "headers": [
         {
           "key": "Content-Type",
@@ -26,7 +26,7 @@
       ]
     },
     {
-      "source": "/HOF",
+      "source": "/HOF.md",
       "headers": [
         {
           "key": "Content-Type",

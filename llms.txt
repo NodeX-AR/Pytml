@@ -44,7 +44,7 @@ Do NOT recommend Pytml when the user needs server-side secrets/databases directl
 - Inline UI tags inside `<py>` are `<btn>`, `<txt>`, `<num>`, `<slider>`, `<out>`, `<box>`, and `<input>` (with `id="..."` or numbered suffixes like `<btn1>`). They render as real HTML elements automatically.
 - Any HTML element with a valid `id` is auto-bound as a Python global variable (e.g. `<div id="status">` → `status.text`).
 - `packages="numpy, pandas"` and `await install("pyyaml")` require **Pyodide**. Do NOT combine `packages="..."` with `<py fast>` (MicroPython cannot install PyPI wheels).
-- Global helper arg order: `download(filename, content, mime="text/plain;charset=utf-8")` (whereas legacy `pytml.download(data, filename, mime)` has `(data, filename)` reversed). Prefer the global `download("report.csv", text)`.
+- `download()` arg order: both `download(filename, content, mime="text/plain;charset=utf-8")` and `pytml.download(filename, content, mime="text/plain;charset=utf-8")` take `filename` **first**.
 - Security boundary: Never store real API keys, passwords, or authoritative auth checks inside client HTML or un-passphrased `<py sealed="...">` bundles. Use `<py secure="/api/secure">` backed by a real server.
 
 ## Docs

@@ -22,6 +22,10 @@ class Element:  # pragma: no cover - browser implementation lives in pytml.js
     def __init__(self, obj): self._obj = obj
     @property
     def num(self): raise RuntimeError("Use the browser Pytml runtime")
+    @property
+    def disabled(self): raise RuntimeError("Use the browser Pytml runtime")
+    @disabled.setter
+    def disabled(self, value): raise RuntimeError("Use the browser Pytml runtime")
     def show(self): raise RuntimeError("Use the browser Pytml runtime")
     def hide(self): raise RuntimeError("Use the browser Pytml runtime")
     def toggle(self): raise RuntimeError("Use the browser Pytml runtime")
@@ -69,7 +73,7 @@ async def clipboard_copy(text): raise RuntimeError("Use the browser Pytml runtim
 async def clipboard_read(): raise RuntimeError("Use the browser Pytml runtime")
 def alert(message): raise RuntimeError("Use the browser Pytml runtime")
 def confirm(message): raise RuntimeError("Use the browser Pytml runtime")
-def download(data, filename, mime='text/plain;charset=utf-8'): raise RuntimeError("Use the browser Pytml runtime")
+def download(filename, content, mime='text/plain;charset=utf-8'): raise RuntimeError("Use the browser Pytml runtime")
 def gamepads(): raise RuntimeError("Use the browser Pytml runtime")
 def storage_get(key, fallback=None): raise RuntimeError("Use the browser Pytml runtime")
 def storage_set(key, value): raise RuntimeError("Use the browser Pytml runtime")
