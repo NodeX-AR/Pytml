@@ -1,114 +1,178 @@
-# PYTML - ブラウザで動くPython
+<div align="center">
 
-[![Wikidata](https://img.shields.io/badge/Wikidata-Q140185675-006699?logo=wikidata&logoColor=white)](https://www.wikidata.org/wiki/Q140185675)
-[![Website](https://img.shields.io/badge/🌐%20Website-pytml.js.org-3b82f6?style=for-the-badge&logo=google-chrome&logoColor=white)](https://pytml.js.org/)
-[![GitHub stars](https://img.shields.io/badge/⭐%20Star%20on%20GitHub-yellow?style=for-the-badge&logo=github&logoColor=black)](https://github.com/NodeX-AR/Pytml)
-[![License](https://img.shields.io/github/license/NodeX-AR/Pytml)](https://github.com/NodeX-AR/Pytml/blob/main/LICENSE)
-[![GitHub issues](https://img.shields.io/github/issues/NodeX-AR/Pytml)](https://github.com/NodeX-AR/Pytml/issues)
-[![GitHub last commit](https://img.shields.io/github/last-commit/NodeX-AR/Pytml)](https://github.com/NodeX-AR/Pytml/commits/main)
-[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/15994/badge)](https://www.bestpractices.dev/projects/15994)
+# Pytml
 
----
-[English (英語)](README.md) | 日本語 | [Deutsch (ドイツ語)](README_de.md) | [简体中文 (中国語)](README_zh.md)
----
-# Pytml 実践デモ
+### サーバー不要の Python Web レイヤー。
 
-![Demo](snake.gif)
----
+`<script>` タグを1行貼るだけ。HTMLの中にPythonを書いて、**バックエンド不要・ビルド不要・TOML設定不要**で1枚の静的ファイルとして公開できます。
 
-**設定不要でブラウザ上でPythonを実行 ― サーバーは不要、scriptタグ1行だけです。**
+[English](README.md) · **日本語** · [Deutsch](README_de.md) · [简体中文](README_zh.md)
 
-Pytml 2.7は、**Pyodide 314.0.7** と **MicroPython 1.26.0** の両エンジンに対応した軽量JavaScriptブリッジ（VFSマウント・双方向Web Worker・パッケージ管理・Game Kit込みでgzip時 ~47 KB / 最小化時 ~172 KB）です。3行の初心者デモから実運用のクライアントWebアプリまで、`<py fast>` による超高速起動、`files="..."` / `await mount(...)` によるマルチファイルVFS、双方向 `<py worker>`（ライブUI・`progress()`・自動 `SharedArrayBuffer`）、宣言的 `packages="..."`、`read_file()`/`download()`、`@on`、`@on_error`、`<py sealed>` / `<py secure>` を設定不要でそのまま使えます。
-Pytml 2.7は **v2.6のすべてのAPIと100%互換性** があり、遅延コンパイル式のGame Kit（`pytml.game`）も内蔵しています。
+[![Website](https://img.shields.io/badge/Website-pytml.js.org-3b82f6?style=for-the-badge&logo=google-chrome&logoColor=white)](https://pytml.js.org/)
+[![GitHub stars](https://img.shields.io/github/stars/NodeX-AR/Pytml?style=for-the-badge&logo=github&color=eab308)](https://github.com/NodeX-AR/Pytml)
+[![License](https://img.shields.io/github/license/NodeX-AR/Pytml?style=for-the-badge)](LICENSE)
+[![OpenSSF Best Practices](https://img.shields.io/badge/OpenSSF-Best%20Practices-0f766e?style=for-the-badge)](https://www.bestpractices.dev/projects/15994/badge)
+[![Wikidata](https://img.shields.io/badge/Wikidata-Q140185675-006699?style=for-the-badge&logo=wikidata&logoColor=white)](https://www.wikidata.org/wiki/Q140185675)
 
-> **Pyodide公式の関連プロジェクトです。サポートしてくださったPyodideチームに感謝します。**  
-> **Featured in [Python Weekly Issue 772](https://www.pythonweekly.com/p/python-weekly-issue-772-november-19-2026)!**
+> **Pyodide 公式関連プロジェクト** · **[Python Weekly #772](https://www.pythonweekly.com/p/python-weekly-issue-772-november-19-2026)** 掲載
+
+![ブラウザ上でPythonを動かすPytmlのデモ](snake.gif)
+
+**[ライブデモ](https://pytml.js.org/demo.html)** · **[ドキュメント](docs/README.md)** · **[llms.txt (AI向けリファレンス)](llms.txt)** · **[GitHubでスターを付ける](https://github.com/NodeX-AR/Pytml)**
+
+</div>
 
 ---
 
-## クイックスタート
+## たった12行で最初のPython Webアプリ
 
-HTMLに次の1行を追加します。
+仮想環境も `pip install` も `py-config.toml` も不要です。`index.html` として保存して開くだけ：
 
 ```html
-<script src="https://pytml.vercel.app/pytml.js"></script>
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <script src="https://pytml.js.org/pytml.min.js"></script>
+</head>
+<body>
+  <py>
+    <txt id="name">お名前</txt>
+    <btn id="go">あいさつ</btn>
+    <out id="msg"></out>
+
+    @on(go)
+    def greet():
+        say(f"こんにちは {name.value.strip() or '開発者'} さん — サーバーゼロ！", to=msg)
+  </py>
+</body>
+</html>
 ```
 
-あとはシンプルなPythonを書くだけです。
+HTML内のインデントは自動で除去され、要素の `id` はPython変数として自動バインドされます。インラインタグは本物のDOM要素に変換されます。
 
+---
+
+## なぜ PyScript や Flask ではなく Pytml なのか？
+
+| | **Pytml 2.7** | **PyScript** | **Flask / Streamlit** |
+| :--- | :--- | :--- | :--- |
+| **導入** | `<script>` タグ1行 | `<script>` + `<py-config>` TOML | サーバー + Python環境 + ホスティング |
+| **ブリッジサイズ** | gzip時 ~47 KB（最小化 ~172 KB） | より大きなランタイム・設定層 | バックエンドプロセス必須 |
+| **デュアルエンジン** | Pyodide 314.0.7 + 超高速 `<py fast>` MicroPython 1.26.0 | 設定切替式 | サーバー側 CPython |
+| **Web Worker** | 双方向 `<py worker>`（`progress()` / `ui.*`、COOP/COEP不要） | 手動のワーカー・ヘッダー設定 | 非対応 |
+| **ホスティング** | 静的サイト・GitHub Pages・ローカル `file://` | 静的サイト | 常時稼働サーバー |
+| **プライバシー** | ユーザーファイルがブラウザ外に出ない | クライアント実行 | サーバーへ送信 |
+| **AI / バイブコーディング** | 公式 [`llms.txt`](llms.txt) + [`llms-full.txt`](llms-full.txt) | 旧構文が混ざりやすい | 標準 |
+
+---
+
+## Pytml 2.7 でできること
+
+### 1. ボイラープレートゼロのUI・イベント・タイマー・保存
 ```html
 <py>
-  <txt id="name">お名前</txt>
-  <btn id="go">あいさつ</btn>
-  <out id="msg"></out>
+  <num id="bill" value="5000"></num>
+  <slider id="tax" value="10" min="0" max="20"></slider>
+  <out id="total">スライダーで計算</out>
 
-  @on(go)
-  def greet():
-      say(f"こんにちは、{name.value}さん！", to=msg)
+  @on(tax)
+  def update():
+      amount = bill.num * (1 + tax.num / 100)
+      save("last_tax", tax.num)
+      say(f"税込合計 ({tax.num}%): ¥{amount:,.0f}", to=total)
+</py>
+```
+`@on`、`@every(sec)`、`@after(sec)`、`say()`、`ask()`、`save()` / `load()` / `forget()`、`el.num`、`el.show()` / `.hide()` / `.toggle()`、`el.css(...)`、`fetch_json()`、`post_json()` を内蔵。従来のv2.6記法（`<py1>`、`<btn1>`）も100%互換です。
+
+### 2. 超高速UI（`<py fast>`）＋ バックグラウンドPython（`<py worker>`）
+軽量なUIは **MicroPython 1.26.0** で一瞬で起動し、NumPy / pandas / CSV解析は双方向 **Pyodide 314.0.7** Web Workerへオフロード。COOP/COEPヘッダーなしでも動作し、対応環境では自動で `SharedArrayBuffer` を使います：
+
+```html
+<py id="engine" worker packages="numpy" files="helpers.py, data.csv">
+  import helpers, numpy as np
+
+  def summarize(values):
+      progress(100, "完了")
+      say("処理終了！", to="status")
+      return {"mean": float(np.mean(values))}
+</py>
+
+<py fast>
+  @engine.on("progress")
+  def on_prog(p):
+      say(f"{p['value']}% — {p['label']}", to="status")
+
+  stats = await engine.summarize([10, 20, 30])
 </py>
 ```
 
-## Pytml 2.7.0 の新機能
+### 3. プライバシー重視のブラウザファイルI/O
+ファイルを一切サーバーに送らないCSV・JSON・分析ツールを作れます：
+```python
+info = await read_file(csv_input)                # <input type="file">を読み込み
+download("report.csv", summary, "text/csv")      # ブラウザダウンロード
+q = params()                                     # ?query=paramsを取得
+await copy_text(summary)                         # クリップボードへコピー
 
-### 1. よりシンプルな初心者向け構文（v2.6構文も完全維持）
-- **イベントデコレータ**: `@on(btn)`、`@on(input_el)`、`@on(form)`、`@btn.click`（引数なし・引数ありの両方に対応）。
-- **名前付きインラインタグ**: `<btn id="...">`、`<txt id="...">`、`<num id="...">`、`<slider id="...">`、`<out id="...">`、`<box id="...">`（従来の `<btn1>`、`<input1>`、`<txt1>` もそのまま利用可能）。
-- **秒単位タイマー**: `@every(1)`、`@after(2.5)` と `.stop()`。
-- **便利ヘルパー**: `el.num`、`el.show()`、`el.hide()`、`el.toggle()`、`el.css(...)`、`say(..., to=...)`、`ask()`、`save()` / `load()` / `forget()`、`fetch_json()`、`post_json()`。
-- **自動デデント**: HTML内でインデントされた `<py>` ブロックも `IndentationError` なしで実行できます。
+@on_error
+def recover(msg):
+    say(f"エラーから復帰: {msg}", to=status)
+```
 
-詳しくは [docs/BEGINNER_GUIDE.md](docs/BEGINNER_GUIDE.md) をご覧ください。
+### 4. 必要なときだけ使える拡張機能
+- **2D Game Kit（`from pytml import ...`）** — インポート時のみ遅延コンパイル：`Canvas`、`@loop`、`keys`、`gamepad`、`controls`、タッチ `dpad` / `joystick`、`SpriteSheet`、`Animation`、Web Audio `sfx`、`Vec2` / `Rect`、`HighScores`。 → [Game Kit ドキュメント](docs/GAME_KIT.md)
+- **分離クライアントモジュール（`<py sealed="logic.py">`）** — 外部モジュールを `.pysec` にパッケージ化（任意のユーザー入力PBKDF2パスフレーズ保護に対応）。 → [No-CLI Sealer](/seal.html)
+- **リモートサーバーブリッジ（`<py secure="/api/secure">`）** — APIキー・認証・機密ロジックをサーバー側に保持したままJSONで通信。 → [Secure Code ドキュメント](docs/SECURE_CODE.md)
 
-### 2. セキュアコード & サーバーレス封印バンドル
-外部のPythonコードのソースを開示せずに、ページとデータや値を送受信できます。
+---
 
-- **封印Pythonモジュール（`<py sealed="logic.py">`）**: クライアント用モジュールを隔離し、生の `.py` ファイルの直接配信を防ぎます。Vercel/Node環境では `/api/seal` が直接の `/logic.py` 取得を `403` で遮断し、GitHub Pages / Netlify（Git連携）ではプッシュ時に平文削除・バンドル化が行われ、ドラッグ＆ドロップ型の静的ホスティングには [**No-CLI Browser Sealer**](/seal.html)（または `npm run seal -- page.html --strip`）が利用できます:
-  ```html
-  <py id="logic" sealed="logic.py"></py>
-  <py>
-    res = await logic.format_greeting("Ada")
-    print(res)
-  </py>
-  ```
-- **リモートエンドポイントモード（`<py secure="...">`）**: 本番の認証処理やAPIキー・機密ロジックをサーバー側に保持し、JSONの値だけを送受信します。
-  ```html
-  <py id="vault" secure="/api/secure"></py>
-  <py>
-    res = await vault.verify_promo(code="PYTML27")
-  </py>
-  ```
-  *(セキュリティ境界: パスワード・認証チェック・APIキーをパスフレーズなしのクライアントバンドルに置かないでください。必ず `<py secure="...">` のサーバー側エンドポイント、またはユーザーが入力するPBKDF2パスフレーズを使用してください。)*
+## AIコーディングツールで Pytml を使う（Cursor / Claude / ChatGPT / Gemini）
 
-詳しくは [docs/SECURE_CODE.md](docs/SECURE_CODE.md) をご覧ください。
+AIがPyScriptと混同せず**正しい Pytml 2.7.0 の構文**を生成できるよう、公式LLMリファレンスを公開しています：
 
-## 従来の番号付きUI・パッケージ・ローカルファイル
+- コンパクト索引: [`llms.txt`](llms.txt)（`https://pytml.js.org/llms.txt`）
+- 1ページ完全チートシート: [`llms-full.txt`](llms-full.txt)（`https://pytml.js.org/llms-full.txt`）
 
-`<py1>`、`<btn1>`、`micropip`（NumPy / pandas / Matplotlib）、`<py isolated>`、および `file://` のローカルHTML実行もこれまで通りすべて動作します。
+**バイブコーディング用コピペプロンプト：**
+> PyScriptではなく Pytml 2.7 を使って1枚のHTMLファイルで実装してください。`https://pytml.js.org/llms-full.txt` の構文に厳密に従ってください。
 
-## 機能
+---
 
-- 設定不要 ― scriptタグ1つだけ（`py-config` TOMLファイル不要）
-- デュアルエンジン対応: フル **Pyodide 314.0.7** + 超高速 **MicroPython（`<py fast>`）**
-- `files="..."` や `await mount(...)` によるマルチファイルVFSマウント
-- 双方向 `<py worker>`（COOP/COEPヘッダー不要のライブUI/`progress()` + 自動 `SharedArrayBuffer` 対応）
-- 初心者向けの `@on`、`@every`、`say()`、`ask()`、`save()`/`load()`
-- 番号付き・名前付きのインラインUIコントロール
-- サーバーレス暗号化 `.pysec` バンドル（`<py sealed="...">`）& リモートセキュアブリッジ（`<py secure="...">`）
-- Game Kit（`pytml.game`）によるCanvas・サウンド・ゲームパッド対応
-- `packages="..."`、`await install(...)`、`micropip` による科学計算パッケージ対応
+## Pytml が特に輝く場面
 
-## リンク
+- **授業・ワークショップ** — Pythonインストール不要でオフラインでも動くインタラクティブ教材を1ファイルで配布。
+- **データ・社内ミニツール** — CSV整形・計算機・レポートツールをサーバー維持なしで1URL共有。
+- **ハッカソン・試作** — GitHub Pagesなら2分で公開。
+- **ブラウザ2Dゲーム** — Canvas・音・ゲームパッド対応のゲームをHTML 1枚で配布。
 
-公式サイト → https://pytml.js.org/
+---
 
-デモ → https://pytml.js.org/demo.html
+## ドキュメント & リンク
 
-GitHub → https://github.com/NodeX-AR/Pytml
+| リソース | リンク |
+| :--- | :--- |
+| 初心者ガイド | [docs/BEGINNER_GUIDE.md](docs/BEGINNER_GUIDE.md) |
+| 本番Webアプリガイド | [docs/PRODUCTION_APPS.md](docs/PRODUCTION_APPS.md) |
+| Game Kit リファレンス | [docs/GAME_KIT.md](docs/GAME_KIT.md) |
+| Secure Code & バンドル | [docs/SECURE_CODE.md](docs/SECURE_CODE.md) |
+| API リファレンス | [docs/README.md](docs/README.md) |
+| ライブデモ | [pytml.js.org/demo.html](https://pytml.js.org/demo.html) |
+| AIリファレンス | [llms.txt](llms.txt) · [llms-full.txt](llms-full.txt) |
 
-## ライセンス
+---
 
-PytmlはApache 2.0ライセンスのオープンソースです。
+## セキュリティ境界について
 
-## セキュリティに関する注意
+- テキスト出力はデフォルトで `element.text`（`textContent`）を使うためXSSに安全です。`element.html` を使う場合は、必ず `escape()` でサニタイズしてください。
+- ユーザー入力パスフレーズなしでブラウザへ配信されるコードは閲覧者から確認可能です。本物のAPIキー・パスワード・認証ロジックは必ずサーバー側の `<py secure="/api/...">` に置いてください。
 
-Pytmlはデフォルトで `element.text`（`textContent` API）を使用し、XSSに対して安全です。`element.html` を使う場合は、`pytml.escape()` で入力をサニタイズしてください。
+## ライセンス & サポート
+
+**Apache 2.0 ライセンス** のオープンソースです。
+
+<div align="center">
+
+Pytml がサーバー構築の手間を減らしたり、WebでのPythonを楽しくできたら、**[GitHubでスターを付けて応援してください](https://github.com/NodeX-AR/Pytml)**。
+
+</div>

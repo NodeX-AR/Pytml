@@ -49,6 +49,8 @@ const PUBLIC_ROOT_FILES = new Map([
   ['/site.webmanifest', 'site.webmanifest'],
   ['/sitemap.xml', 'sitemap.xml'],
   ['/robots.txt', 'robots.txt'],
+  ['/llms.txt', 'llms.txt'],
+  ['/llms-full.txt', 'llms-full.txt'],
   ['/11a7f54ede6ebe4f809bce13cc034aef.txt', '11a7f54ede6ebe4f809bce13cc034aef.txt'],
   ['/preview.png', 'preview.png'],
   ['/snake.gif', 'snake.gif'],

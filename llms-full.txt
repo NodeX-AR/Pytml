@@ -1,0 +1,403 @@
+# Pytml 2.7.0 — Single-Page Syntax Cheatsheet (for AI Coding Tools & Developers)
+
+> Everything needed to generate valid, bug-free Pytml 2.7.0 apps on the first try.
+> Official site: https://pytml.js.org/
+> Repo: https://github.com/NodeX-AR/Pytml
+> Engines: Pyodide 314.0.7 (default) and MicroPython 1.26.0 (`<py fast>` / `data-runtime="micropython"`)
+> Runtime bundle: ~47 KB gzipped (~172 KB minified), zero build step, Apache 2.0 license.
+
+---
+
+## 1. Script Tag & Global Configuration
+
+Drop one script tag in `<head>` (no bundler, no TOML config file):
+
+```html
+<script src="https://pytml.js.org/pytml.min.js"></script>
+```
+
+Optional `data-*` attributes on the `<script>` tag:
+- `data-runtime="pyodide" | "micropython"` — default engine for the page (`pyodide` is default).
+- `data-packages="numpy, pandas"` — pre-install Pyodide/PyPI packages (Pyodide only).
+- `data-files="helpers.py, data/sales.csv"` — pre-mount files into Python's VFS.
+- `data-preload` — eagerly initialize the runtime on load.
+- `data-cache="false"` — disable browser Cache Storage caching for Pyodide assets.
+- `data-persist="false"` — disable persistence flags.
+
+Alternatively set `window.PytmlConfig = { runtime, packages, files, cache, persist, preload }` **before** the `<script>` tag.
+
+---
+
+## 2. Python Block Tags & Attributes
+
+Valid block tags: `<py>`, `<py1>`, `<py2>`, `<py3>` (any `^py\d*$`), or `<script type="text/python">`.
+Indentation inside `<py>` blocks is **automatically dedented** before execution, so indenting inside HTML works cleanly.
+Top-level `await` is supported inside Pyodide `<py>` blocks.
+
+Attributes on `<py ...>` (and `<script type="text/python" ...>`):
+| Attribute | Purpose |
+| --- | --- |
+| `id="name"` | Identifier for referencing a `worker`, `sealed`, or `secure` bridge from another `<py>` block (e.g. `await name.func(...)`). |
+| `fast` | Run this block on instant-boot **MicroPython 1.26.0** WASM (~200 KB) instead of Pyodide. Cannot install PyPI packages. |
+| `runtime="pyodide\|micropython"` | Explicit engine override (also accepts `data-runtime`). |
+| `worker` | Run block inside a dedicated off-main-thread Web Worker with two-way UI/event messaging. |
+| `packages="numpy, pyyaml"` | Install Pyodide wheels first, falling back to `micropip.install(...)` (also accepts `data-packages`). Pyodide only. |
+| `files="helpers.py, data.csv"` | Fetch & mount files into Python's virtual filesystem (also accepts `mount` or `data-files`). Works in Pyodide, `<py fast>`, and `<py worker>`. |
+| `isolated` | Execute block in a fresh namespace instead of sharing globals with other `<py>` blocks. |
+| `src="app.py"` | Load external Python source file into the block. |
+| `sealed="logic.py"` | Load a packaged `.pysec` / `/api/seal` module into an isolated namespace (`data-seal` for inline JSON, `data-key` for PBKDF2 passphrase). |
+| `secure="/api/secure"` | Create a remote HTTP JSON RPC bridge keeping code/secrets on a server (`data-token` for optional Bearer token). |
+
+Shared vs isolated state:
+- Normal `<py>` / `<py1>` / `<py2>` blocks share globals per runtime.
+- Add `isolated` to keep variables private to that block.
+- Inline `<py>` blocks work on `file://` as well as HTTP(S); external `fetch`/`files`/`sealed` require HTTP(S) (or inline `data-seal`).
+
+---
+
+## 3. Inline UI Tags & Auto-Bound DOM Elements
+
+Inside `<py>` / `<pyN>` blocks, Pytml converts these shorthand tags into real HTML elements **before** running Python:
+
+| Pytml Tag | Renders As | Notes |
+| --- | --- | --- |
+| `<btn id="go">Click</btn>` | `<button id="go" type="button">Click</button>` | Clickable button |
+| `<txt id="name">Hint</txt>` | `<input id="name" type="text" placeholder="Hint">` | Inner text becomes `placeholder` |
+| `<num id="age" value="18">` | `<input id="age" type="number" value="18">` | Use `age.num` for int/float |
+| `<slider id="vol" min="0" max="100">` | `<input id="vol" type="range" ...>` | Use `vol.num` for numeric value |
+| `<out id="res">Ready</out>` | `<div id="res" class="pytml-out">Ready</div>` | Output area |
+| `<box id="panel">...</box>` | `<div id="panel" class="pytml-box">...</div>` | Toggleable container |
+| `<input id="x">` | `<input id="x">` | Raw input tag |
+
+Numbered style also works (`<btn1>`, `<txt1>`, `<num1>`, `<slider1>`, `<out1>`, `<box1>`, `<input1>`). If you omit both `id` and number, Pytml auto-generates `btn1`, `btn2`, etc.
+
+**Auto-binding:** Any ordinary HTML element anywhere on the page with a valid Python identifier `id` (e.g. `<h2 id="title">`, `<input type="file" id="upload">`) is automatically exposed as a Python variable (`title`, `upload`).
+
+---
+
+## 4. Element Wrapper API
+
+Every auto-bound DOM variable and return value of `get(id)` / `query(sel)` / `query_all(sel)` wraps the DOM node:
+
+- Properties: `.text` (uses `textContent`, XSS-safe), `.value`, `.num` (parses to `int`/`float`, returns `0` if empty/invalid), `.html` (**escape untrusted text with `escape()` first!**), `.tag`, `.element` (raw DOM node)
+- Visibility: `.show()`, `.hide()`, `.toggle()`
+- Styling: `.css("color", "lime")`, `.css({"backgroundColor": "#111", "color": "#fff"})`, `.css("color")` (read), `.get_style(name)`
+- Events (all work as decorators `@el.click` or method calls `el.click(fn)`, with 0-arg or 1-arg `ev` handlers):
+  - `.on(event, callback=None, options=None)`
+  - `.click`, `.input`, `.change`, `.keydown`, `.keyup`, `.submit(fn, prevent=True)`
+  - `.on_click`, `.on_input`, `.on_change`, `.on_keydown`, `.on_keyup`, `.on_scroll`
+- Media/Canvas: `.play()`, `.pause()`, `.request_fullscreen()`, `.canvas_context("2d")`
+- Event object methods: `ev.prevent_default()`, `ev.stop_propagation()`, `ev.stop_immediate_propagation()`
+
+---
+
+## 5. Events, Timers & Beginner Helpers (Injected Globally)
+
+### Events
+```python
+@on(go)                 # auto-infers: input/textarea/select -> "input", form -> "submit" (auto prevent_default), else "click"
+def handle_click():     # 0-arg OR 1-arg (ev) handlers both work; async def also works
+    ...
+
+@on(search, "input")    # explicit event name
+def on_type(ev):
+    ...
+
+@go.click               # element shortcut decorator
+def clicked():
+    ...
+```
+
+### Timers (seconds)
+```python
+@every(1)               # repeat every 1 second; returns Timer with .stop()
+def tick():
+    ...
+tick.stop()
+
+@after(2.5)             # run once after 2.5 seconds; returns Timer with .stop()
+def hide_banner():
+    banner.hide()
+```
+*(Low-level millisecond helpers also exist: `timeout(cb, ms)`, `interval(cb, ms)`, `clear_timeout(id)`, `clear_interval(id)`, `await sleep(ms)`.)*
+
+### Output, Input & Storage
+```python
+say("Hello!")                   # prints to output terminal
+say("Hello!", to=msg)           # writes textContent to element `msg` (string id or Element)
+say("a", "b", to="msg", sep="-")
+
+name = ask("Your name?")        # browser prompt alias for input(); AST auto-inserts await (or use await ask(...))
+
+save("profile", {"name": "Ada", "level": 3})         # JSON -> localStorage (key prefixed pytml:data:)
+profile = load("profile", default={"level": 1})      # reads JSON from localStorage
+forget("profile")                                    # deletes key
+```
+
+### HTTP Helpers
+```python
+text = await fetch_text(url, headers=None, credentials="same-origin")
+data = await fetch_json(url, headers=None, credentials="same-origin")
+res  = await post_json(url, {"score": 42}, headers=None, credentials="same-origin")
+```
+
+### DOM, Dialogs, Escaping & Virtual Joystick
+```python
+get("my_id")                    # Element wrapper
+query(".card")                  # first matching Element
+query_all(".card")              # list[Element]
+escape("<script>")              # HTML-escapes untrusted text before .html
+alert("Saved!")
+ok = confirm("Delete item?")
+await clipboard_copy("text")
+txt = await clipboard_read()
+joy = joystick("pad")           # joy.joystick_x, joy.joystick_y, joy.magnitude, joy.angle, joy.active
+```
+
+---
+
+## 6. Production App Helpers (Injected Globally)
+
+```python
+# Packages (Pyodide only)
+await install("numpy", "pyyaml")        # tries Pyodide wheels first, falls back to micropip
+
+# VFS mounting (Pyodide, <py fast>, and <py worker>)
+await mount("helpers.py", "data.csv")
+await mount({"local.csv": "/assets/q4.csv"})
+
+# File input (<input type="file" id="csv_file">)
+info = await read_file(csv_file)                 # {"name", "size", "type", "text"} or None
+bin_info = await read_file(csv_file, binary=True) # {"name", "size", "type", "bytes"} or None
+
+# Trigger browser file download — NOTE: global signature is (filename, content, mime)
+download("report.csv", csv_text, "text/csv;charset=utf-8")
+
+# URL query parameters (?view=sales -> {"view": "sales"})
+q = params()
+
+# Copy text to clipboard (returns bool)
+ok = await copy_text("summary text")
+
+# Global error recovery hook
+@on_error
+def handle_err(message):
+    say(f"Error: {message}", to=status)
+```
+
+DOM lifecycle events dispatched on `document`/`window`: `pytml:ready`, `pytml:error`, `pytml:worker-event`.
+
+---
+
+## 7. Dual Engines: `<py fast>` (MicroPython) vs Pyodide
+
+- **Pyodide 314.0.7** (default): Full CPython + stdlib + NumPy, pandas, Matplotlib, scikit-learn, pure-Python PyPI via `micropip`. Larger cold start (~6 MB WASM, cached per origin in Cache Storage).
+- **MicroPython 1.26.0** (`<py fast>` or `data-runtime="micropython"`): Sub-second boot (~200 KB WASM). Best for instant interactive UIs paired with a `<py worker packages="numpy">` background engine.
+- Do **not** pass `packages="..."` on a `<py fast>` block — Pytml raises an error telling you to use Pyodide.
+
+---
+
+## 8. Two-Way Off-Main-Thread Web Workers (`<py worker>`)
+
+Heavy computation runs off the UI thread while streaming live progress and DOM updates back without requiring COOP/COEP headers (and automatically upgrades `ui.sync_get` to `SharedArrayBuffer` when `crossOriginIsolated` is true).
+
+```html
+<py id="engine" worker packages="numpy" files="helpers.py">
+  import helpers, numpy as np
+
+  def summarize(values):
+      progress(30, "Computing")
+      arr = np.array(values, dtype=float)
+      say("Working...", to="status")        # updates #status on main thread
+      ui.show("results_panel")
+      progress(100, "Done")
+      return {"mean": float(arr.mean()), "count": len(arr)}
+</py>
+
+<py>
+  @engine.on("progress")
+  def on_prog(info):
+      say(f"{info['value']}% — {info['label']}", to=status)
+
+  res = await engine.summarize([10, 20, 30])
+</py>
+```
+
+Available inside `<py worker>`:
+- `ui.text(id, value)`, `ui.html(id, value)`, `ui.value(id, value)`, `ui.css(id, styles_dict_or_key, value=None)`, `ui.show(id)`, `ui.hide(id)`
+- `await ui.get(id, prop="value")` — async read from main-thread DOM on any static host
+- `ui.sync_get(id, prop="value")` — sync read via `SharedArrayBuffer` when `crossOriginIsolated`
+- `say(*args, to=None, sep=" ")`
+- `emit(event_name, data=None)` — triggers `@engine.on(event_name)` on main thread
+- `progress(value, label=None)` — shorthand for `emit("progress", {"value": value, "label": label})`
+- `download(filename, content, mime="text/plain;charset=utf-8")`
+
+Main-thread `WorkerBridge` methods: `@engine.on(event, cb)`, `await engine.<fn>(...)`, `await engine.call(action, **kwargs)`, `await engine.send(data, action=...)`, `await engine.receive(action=..., **query)`, `engine.terminate()`, `engine.is_worker`.
+
+---
+
+## 9. Sealed Client Modules & Remote Secure Endpoints
+
+### `<py sealed="logic.py">` (Client packaging / isolation / optional PBKDF2 lock)
+- Runs external Python in an isolated namespace and resolves in order: inline `data-seal` → `.pysec` bundle → `/api/seal?src=...` → local dev `.py` fallback.
+- For passphrase-locked `.pysec` (AES-GCM + PBKDF2-SHA256): seal with `npm run seal -- page.html --key=SECRET --strip` (or `/seal.html`), do **not** put `data-key` in HTML, and unlock with user input: `mod = await sealed("logic.pysec", key=pw.value)`.
+- **Security rule:** Un-passphrased client bundles are NOT secret storage — never put passwords, API keys, or authoritative auth logic in them.
+
+### `<py secure="/api/secure">` (Real server-side secrecy)
+```html
+<py id="vault" secure="/api/secure" data-token="optional-bearer-token"></py>
+<py>
+  info = await vault.receive()
+  res  = await vault.verify_promo(code="PYTML27")
+  # or: res = await secure_call("/api/secure", "verify_promo", code="PYTML27")
+</py>
+```
+Server contract: accepts `POST` JSON `{"action": "...", "data": {...}}` and returns `{"ok": true, "result": ...}` (or `GET` returning `{"ok": true, "data": ...}`). Also available programmatically via `secure(endpoint, token=None, headers=None, credentials="same-origin", unwrap=True)` with `.send()`, `.receive()`, `.call()`.
+
+---
+
+## 10. Game Kit (`from pytml import ...`)
+
+Lazy-compiled on first import (zero cost for non-game pages):
+
+```python
+from pytml import (
+    Canvas, loop, keys, gamepad, connected_gamepads,
+    on_gamepad_connected, on_gamepad_disconnected,
+    controls, dpad, touch_button,
+    load_image, load_images, SpriteSheet, Animation,
+    sfx, beep, load_sound, music, audio,
+    Vec2, Rect, rect_overlap, circle_overlap,
+    clamp, lerp, sign, distance, approach,
+    save_game, load_game, delete_game, HighScores,
+    fullscreen, exit_fullscreen, vibrate,
+)
+```
+
+Key calls:
+- `screen = Canvas("screen", 480, 320, pixelated=False, fit=False, hidpi=True)`
+  - `.clear(color)`, `.rect(x, y, w, h, color, fill=True, line_width=1)`, `.circle(x, y, r, color)`, `.line(x1, y1, x2, y2, color, width)`, `.polygon(pts, color)`, `.text(str, x, y, color="#fff", size=16, align="left", baseline="top", bold=False)`, `.draw_image(img, x, y, w=None, h=None, src=None, flip_x=False, rotation=0, alpha=1)`, `.save()`, `.restore()`, `.translate()`, `.rotate()`, `.scale()`, `.mouse_x`, `.mouse_y`, `.mouse_down`, `.ctx`, `Canvas.create(w, h)`
+- `@loop` or `lp = loop(update, render=None, fixed=None, fps=None, max_dt=0.1)` → `.start()`, `.stop()`, `.pause()`, `.resume()`, `.toggle_pause()`, `.running`, `.paused`, `.time`, `.frame`, `.fps`, `.alpha`
+- `keys.down("a", "left")`, `keys.pressed("space")`, `keys.released("space")`, `keys.axis("left", "right")`
+- `controls.use_defaults()`, `controls.bind("jump", "space", "pad:a", "touch:jump_btn")`, `controls.down/pressed/released/axis/vector/value`
+- `pad = gamepad(0)` → `.connected`, `.down()`, `.pressed()`, `.released()`, `.button()`, `.axis()`, `.left_stick`, `.right_stick`, `.rumble(ms, strong=1.0, weak=0.5)`
+- `dpad("dpad")`, `touch_button("fire", "FIRE")`
+- `hero = await load_image("hero.png")`, `assets = await load_images({...})`, `sheet = SpriteSheet(hero, 16, 16)`, `anim = Animation(sheet, [0, 1, 2, 3], fps=8)`
+- `sfx.play("coin")` (`coin jump blip laser hit explosion powerup error lose win`), `beep(880, 120, "square", volume=0.25, slide=-300)`, `snd = await load_sound("jump.wav")`, `song = music("theme.mp3", loop=True, volume=0.6)`, `audio.volume`, `audio.muted`
+- `save_game(slot, data)`, `load_game(slot, default={})`, `delete_game(slot)`, `scores = HighScores("game", limit=10)` (`.submit(score, name)`, `.best`, `.top(5)`)
+
+---
+
+## 11. Common AI Mistakes to Avoid
+
+1. **DO NOT use PyScript syntax** (`<py-script>`, `<py-config>`, `from pyscript import ...`, `py-click="..."`). Use `<py>`, `<btn>`, `@on(...)`, and `packages="..."`.
+2. **DO NOT reverse `download()` args.** Global `download(filename, content, mime)` takes `filename` **first**. (Only `pytml.download(data, filename, mime)` keeps the legacy order.)
+3. **DO NOT put `packages="..."` on `<py fast>`.** MicroPython cannot load PyPI wheels; use a normal `<py packages="...">` or `<py worker packages="...">` block.
+4. **DO NOT forget `await`** on `install()`, `mount()`, `read_file()`, `fetch_json()`, `post_json()`, `copy_text()`, `engine.<fn>()`, `vault.<fn>()`, `sealed()`, `load_image()`, `load_sound()`, `fullscreen()`. (`ask()`/`input()` are AST-transformed automatically, though `await ask(...)` also works.)
+5. **DO NOT access DOM nodes directly inside `<py worker>`.** Workers have no DOM access; use `ui.text/value/html/css/show/hide`, `say(..., to=id)`, `progress()`, `emit()`, or `await ui.get(id, prop)`.
+6. **DO NOT put secrets/API keys in client `<py>` or un-passphrased `<py sealed>`.** Always use `<py secure="/api/secure">` with a server endpoint.
+7. **DO NOT write raw user input to `.html` without `escape()`.** Prefer `.text` or `say(..., to=...)` which use `textContent`.
+
+---
+
+## 12. Complete Copy-Paste Templates
+
+### Template A: Instant Beginner Interactive Tool
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Tip Calculator — Pytml</title>
+  <script src="https://pytml.js.org/pytml.min.js"></script>
+</head>
+<body>
+  <py>
+    <num id="bill" value="50"></num>
+    <slider id="tip_pct" value="18" min="0" max="35"></slider>
+    <btn id="calc">Calculate</btn>
+    <out id="result">Adjust values and click Calculate.</out>
+
+    @on(calc)
+    def update_tip():
+        tip = bill.num * (tip_pct.num / 100)
+        total = bill.num + tip
+        save("last_tip", {"bill": bill.num, "pct": tip_pct.num})
+        say(f"Tip ({tip_pct.num}%): ${tip:.2f} | Total: ${total:.2f}", to=result)
+
+    @on(tip_pct)
+    def live_update():
+        update_tip()
+  </py>
+</body>
+</html>
+```
+
+### Template B: Off-Main-Thread CSV Analyzer (`<py worker>` + File I/O)
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>CSV Analyzer — Pytml</title>
+  <script src="https://pytml.js.org/pytml.min.js"></script>
+</head>
+<body>
+  <input type="file" id="csv_file" accept=".csv">
+  <py id="engine" worker>
+    import csv, io
+
+    def count_rows(text):
+        progress(50, "Parsing CSV")
+        rows = list(csv.DictReader(io.StringIO(text.strip())))
+        progress(100, "Done")
+        return {"rows": len(rows), "columns": list(rows[0].keys()) if rows else []}
+  </py>
+  <py>
+    <out id="status">Upload a CSV file (processed locally in a Web Worker).</out>
+
+    @engine.on("progress")
+    def on_prog(p):
+        say(f"{p['value']}% — {p['label']}", to=status)
+
+    @on(csv_file, "change")
+    async def handle_file():
+        f = await read_file(csv_file)
+        if f:
+            res = await engine.count_rows(f["text"])
+            say(f"{f['name']}: {res['rows']} rows, cols={res['columns']}", to=status)
+  </py>
+</body>
+</html>
+```
+
+### Template C: Minimal 2D Game Kit Loop
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Pytml Game</title>
+  <script src="https://pytml.js.org/pytml.min.js"></script>
+</head>
+<body>
+  <canvas id="screen"></canvas>
+  <py>
+    from pytml import Canvas, loop, keys, sfx, clamp
+
+    screen = Canvas("screen", 480, 270, fit=True)
+    x, y = 240.0, 135.0
+
+    @loop
+    def update(dt):
+        global x, y
+        x = clamp(x + keys.axis("left", "right") * 180 * dt, 12, 468)
+        y = clamp(y + keys.axis("up", "down") * 180 * dt, 12, 258)
+        if keys.pressed("space"):
+            sfx.play("blip")
+        screen.clear("#0b1020")
+        screen.circle(x, y, 12, "#60a5fa")
+  </py>
+</body>
+</html>
+```
