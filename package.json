@@ -20,7 +20,7 @@
     "test:integration": "node tests/integration/run.mjs"
   },
   "devDependencies": {
-    "jsdom": "^26.1.0",
+    "jsdom": "^31.3.0",
     "pyodide": "314.0.7"
   }
 }
