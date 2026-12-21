@@ -1,112 +1,178 @@
-# PYTML - 在浏览器中运行 Python
+<div align="center">
 
-[![Wikidata](https://img.shields.io/badge/Wikidata-Q140185675-006699?logo=wikidata&logoColor=white)](https://www.wikidata.org/wiki/Q140185675)
-[![Website](https://img.shields.io/badge/🌐%20Website-pytml.js.org-3b82f6?style=for-the-badge&logo=google-chrome&logoColor=white)](https://pytml.js.org/)
-[![GitHub stars](https://img.shields.io/badge/⭐%20Star%20on%20GitHub-yellow?style=for-the-badge&logo=github&logoColor=black)](https://github.com/NodeX-AR/Pytml)
-[![License](https://img.shields.io/github/license/NodeX-AR/Pytml)](https://github.com/NodeX-AR/Pytml/blob/main/LICENSE)
-[![GitHub issues](https://img.shields.io/github/issues/NodeX-AR/Pytml)](https://github.com/NodeX-AR/Pytml/issues)
-[![GitHub last commit](https://img.shields.io/github/last-commit/NodeX-AR/Pytml)](https://github.com/NodeX-AR/Pytml/commits/main)
-[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/15994/badge)](https://www.bestpractices.dev/projects/15994)
+# Pytml
+
+### 零服务器的 Python Web 层。
+
+只需引入一个 `<script>` 标签，在 HTML 中直接写 Python，打包成一个静态文件即可上线——**无需后端、无需构建步骤、无需 TOML 配置。**
+
+[English](README.md) · [日本語](README_ja.md) · [Deutsch](README_de.md) · **简体中文**
+
+[![Website](https://img.shields.io/badge/Website-pytml.js.org-3b82f6?style=for-the-badge&logo=google-chrome&logoColor=white)](https://pytml.js.org/)
+[![GitHub stars](https://img.shields.io/github/stars/NodeX-AR/Pytml?style=for-the-badge&logo=github&color=eab308)](https://github.com/NodeX-AR/Pytml)
+[![License](https://img.shields.io/github/license/NodeX-AR/Pytml?style=for-the-badge)](LICENSE)
+[![OpenSSF Best Practices](https://img.shields.io/badge/OpenSSF-Best%20Practices-0f766e?style=for-the-badge)](https://www.bestpractices.dev/projects/15994/badge)
+[![Wikidata](https://img.shields.io/badge/Wikidata-Q140185675-006699?style=for-the-badge&logo=wikidata&logoColor=white)](https://www.wikidata.org/wiki/Q140185675)
+
+> **Pyodide 官方相关项目** · 收录于 **[Python 周刊 #772](https://www.pythonweekly.com/p/python-weekly-issue-772-november-19-2026)**
+
+![Pytml 在浏览器中运行 Python](snake.gif)
+
+**[在线演示](https://pytml.js.org/demo.html)** · **[文档](docs/README.md)** · **[llms.txt（AI 速查表）](llms.txt)** · **[点个 Star 支持](https://github.com/NodeX-AR/Pytml)**
+
+</div>
 
 ---
-[English (英语)](README.md) | [日本語 (日语)](README_ja.md) | [Deutsch (德语)](README_de.md) | 简体中文
----
-# Pytml 实际应用演示
 
-![Demo](snake.gif)
----
-**零配置，在浏览器中运行 Python——无需服务器，只需一个 script 标签。**
+## 12 行写出你的第一个 Python 网页应用
 
-Pytml 2.7 是一个支持 **Pyodide 314.0.7** 与 **MicroPython 1.26.0** 双引擎的轻量级 JavaScript 桥接库（含 VFS 文件挂载、双向 Web Worker、依赖管理与内置 Game Kit，gzip 仅 ~47 KB / 压缩版 ~172 KB）。它既适合 3 行代码的快速演示，也能直接用于生产级客户端 Web 应用：支持 `<py fast>` 极速冷启动、`files="..."`/`await mount(...)` 零配置虚拟文件系统、双向 `<py worker>` 后台线程（实时 UI/`progress()` 与自动 `SharedArrayBuffer`）、`packages="..."` 声明依赖、`read_file()`/`download()` 文件读写、`@on_error` 异常捕获以及 `<py sealed>` / `<py secure>` 安全隔离。
-Pytml 2.7 **100% 向后兼容**所有 2.6 API，并内置按需延迟编译的 Game Kit（`pytml.game`）。
-
-> **Pyodide 官方相关项目。感谢 Pyodide 团队的支持!**  
-> **收录于 [Python 周刊第 772 期](https://www.pythonweekly.com/p/python-weekly-issue-772-november-19-2026)!**
----
-
-## 快速开始
-
-只需在 HTML 中添加一行:
+不用建虚拟环境，不用 `pip install`，不用写 `py-config.toml`。保存为 `index.html` 双击即可运行：
 
 ```html
-<script src="https://pytml.vercel.app/pytml.js"></script>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <script src="https://pytml.js.org/pytml.min.js"></script>
+</head>
+<body>
+  <py>
+    <txt id="name">你的名字</txt>
+    <btn id="go">打招呼</btn>
+    <out id="msg"></out>
+
+    @on(go)
+    def greet():
+        say(f"你好，{name.value.strip() or '开发者'} —— 零服务器！", to=msg)
+  </py>
+</body>
+</html>
 ```
 
-然后编写简洁的初学者语法:
+HTML 里的缩进会自动去缩进，元素的 `id` 会自动绑定为 Python 变量，内联标签会自动渲染成真实 DOM 元素。
 
+---
+
+## 为什么选 Pytml，而不是 PyScript 或 Flask？
+
+| | **Pytml 2.7** | **PyScript** | **Flask / Streamlit** |
+| :--- | :--- | :--- | :--- |
+| **接入方式** | 1 个 `<script>` 标签 | `<script>` + `<py-config>` TOML | 服务器 + Python 环境 + 托管 |
+| **桥接体积** | gzip 约 ~47 KB（压缩版 ~172 KB） | 更大的运行时与配置层 | 需要常驻后端进程 |
+| **双引擎** | Pyodide 314.0.7 + 秒开级 `<py fast>` MicroPython 1.26.0 | 可配置运行时 | 服务端 CPython |
+| **Web Worker** | 双向 `<py worker>`（自带 `progress()` 与 `ui.*`，无需 COOP/COEP） | 需手动配置 Worker 与响应头 | 不适用 |
+| **部署方式** | 任意静态托管、GitHub Pages 或本地 `file://` | 静态托管 | 付费/常驻服务器 |
+| **数据隐私** | 用户文件永不离开浏览器 | 客户端运行 | 需上传至服务器 |
+| **AI / Vibe Coding** | 官方 [`llms.txt`](llms.txt) + [`llms-full.txt`](llms-full.txt) | 容易混入旧版语法 | 常规 |
+
+---
+
+## 用 Pytml 2.7 可以做什么
+
+### 1. 零样板 UI、事件、定时器与本地存储
 ```html
 <py>
-  <txt id="name">你的名字</txt>
-  <btn id="go">打招呼</btn>
-  <out id="msg"></out>
+  <num id="bill" value="100"></num>
+  <slider id="tip" value="15" min="0" max="30"></slider>
+  <out id="total">拖动滑块实时计算</out>
 
-  @on(go)
-  def greet():
-      say(f"你好，{name.value}！", to=msg)
+  @on(tip)
+  def update():
+      amount = bill.num * (1 + tip.num / 100)
+      save("last_tip", tip.num)
+      say(f"含 {tip.num}% 小费总计：¥{amount:.2f}", to=total)
+</py>
+```
+内置 `@on`、`@every(sec)`、`@after(sec)`、`say()`、`ask()`、`save()` / `load()` / `forget()`、`el.num`、`el.show()` / `.hide()` / `.toggle()`、`el.css(...)`、`fetch_json()` 和 `post_json()`，并 100% 兼容 v2.6 编号标签（`<py1>`、`<btn1>`）。
+
+### 2. 秒开 UI（`<py fast>`）+ 后台 Python 线程（`<py worker>`）
+轻量界面用 **MicroPython 1.26.0** 秒速启动，NumPy、pandas 与 CSV 计算丢给双向 **Pyodide 314.0.7** Web Worker——无需 COOP/COEP 响应头，支持环境时自动升级 `SharedArrayBuffer`：
+
+```html
+<py id="engine" worker packages="numpy" files="helpers.py, data.csv">
+  import helpers, numpy as np
+
+  def summarize(values):
+      progress(100, "完成")
+      say("处理完毕！", to="status")
+      return {"mean": float(np.mean(values))}
+</py>
+
+<py fast>
+  @engine.on("progress")
+  def on_prog(p):
+      say(f"{p['value']}% — {p['label']}", to="status")
+
+  stats = await engine.summarize([10, 20, 30])
 </py>
 ```
 
-## Pytml 2.7.0 新特性
+### 3. 隐私优先的浏览器文件读写
+打造“文件绝不上传服务器”的 CSV、JSON 与数据分析工具：
+```python
+info = await read_file(csv_input)                # 读取 <input type="file">
+download("report.csv", summary, "text/csv")      # 触发浏览器下载
+q = params()                                     # 读取 ?query=params
+await copy_text(summary)                         # 复制到剪贴板
 
-### 1. 更简单的初学者语法（完整保留 2.6 全部功能）
-- **事件装饰器**: `@on(btn)`、`@on(input_el)`、`@on(form)` 或 `@btn.click`，支持 0 参数或 1 参数处理函数。
-- **命名内联标签**: `<btn id="...">`、`<txt id="...">`、`<num id="...">`、`<slider id="...">`、`<out id="...">`、`<box id="...">`（同时继续支持 `<btn1>`、`<input1>`、`<txt1>`）。
-- **秒级定时器**: `@every(1)` 和 `@after(2.5)`，并支持 `.stop()`。
-- **便捷辅助函数**: `el.num`、`el.show()`、`el.hide()`、`el.toggle()`、`el.css(...)`、`say(..., to=...)`、`ask()`、`save()` / `load()` / `forget()`、`fetch_json()`、`post_json()`。
-- **自动去缩进**: HTML 中带缩进的 `<py>` 代码块可直接运行，不会报错。
+@on_error
+def recover(msg):
+    say(f"已捕获错误：{msg}", to=status)
+```
 
-详见 [docs/BEGINNER_GUIDE.md](docs/BEGINNER_GUIDE.md)。
+### 4. 按需使用的可选扩展
+- **2D Game Kit（`from pytml import ...`）** — 仅在导入时按需编译：`Canvas`、`@loop`、`keys`、`gamepad`、`controls`、触控 `dpad` / `joystick`、`SpriteSheet`、`Animation`、Web Audio `sfx`、`Vec2` / `Rect` 与 `HighScores`。 → [Game Kit 文档](docs/GAME_KIT.md)
+- **隔离客户端模块（`<py sealed="logic.py">`）** — 将辅助模块打包为 `.pysec`（可选由用户现场输入 PBKDF2 口令解密）。 → [免命令行封装器](/seal.html)
+- **远程安全桥接（`<py secure="/api/secure">`）** — 通过 JSON 调用真实后端，将 API 密钥、鉴权与核心逻辑留在服务器。 → [安全代码文档](docs/SECURE_CODE.md)
 
-### 2. 安全代码选项与无服务器密封包
-无需将外部 Python 源码暴露给页面脚本或“查看网页源代码”，即可安全收发数据与计算结果:
+---
 
-- **密封 Python 模块（`<py sealed="logic.py">`）**: 隔离客户端辅助模块并避免直接暴露原始 `.py` 源码。在 Vercel/Node 环境中，`/api/seal` 会拦截直接访问 `/logic.py`（返回 `403`）；在 GitHub Pages / Netlify Git 推送时可通过内置工作流自动打包并剔除明文 `.py`；若使用纯拖放静态压缩包托管，可通过 [**无命令行浏览器封装器**](/seal.html)（或 `npm run seal -- page.html --strip`）打包:
-  ```html
-  <py id="logic" sealed="logic.py"></py>
-  <py>
-    res = await logic.format_greeting("Ada")
-    print(res)
-  </py>
-  ```
-- **远程安全端点模式（`<py secure="...">`）**: 将真实身份验证、API 密钥和敏感服务端逻辑完全留在服务器端，浏览器只交换 JSON 数据:
-  ```html
-  <py id="vault" secure="/api/secure"></py>
-  <py>
-    res = await vault.verify_promo(code="PYTML27")
-  </py>
-  ```
-  *(安全边界提示: 切勿将密码、登录校验或 API 密钥放入无口令的客户端包中——请使用 `<py secure="...">` 服务端接口，或由用户现场输入 PBKDF2 口令解密。)*
+## 配合 AI 编程工具使用（Cursor / Claude / ChatGPT / Gemini）
 
-详见 [docs/SECURE_CODE.md](docs/SECURE_CODE.md)。
+Pytml 提供官方 LLM 索引，帮助 AI 助手准确生成 **Pytml 2.7.0 语法**，而不是混淆成 PyScript：
 
-## 经典编号 UI、软件包与本地文件
+- 精简索引：[`llms.txt`](llms.txt)（`https://pytml.js.org/llms.txt`）
+- 单页完整速查表：[`llms-full.txt`](llms-full.txt)（`https://pytml.js.org/llms-full.txt`）
 
-原有的 `<py1>`、`<btn1>`、`micropip`（NumPy、pandas、Matplotlib）、`<py isolated>` 以及 `file://` 本地运行均完全保留。
+**Vibe Coding 可直接复制的提示词：**
+> 请使用 Pytml 2.7（不要用 PyScript）将此功能做成单个独立 HTML 文件，严格遵循 `https://pytml.js.org/llms-full.txt` 的语法规范。
 
-## 功能特性
+---
 
-- 零配置——只需一个 script 标签（无需 `py-config` TOML 文件）
-- 双引擎支持：完整版 **Pyodide 314.0.7** + 秒开级 **MicroPython（`<py fast>`）**
-- 通过 `files="..."` 或 `await mount(...)` 零配置挂载多文件 VFS
-- 双向 `<py worker>` 后台线程（无需 COOP/COEP 响应头即可实时更新 UI/`progress()`，并支持自动 `SharedArrayBuffer`）
-- 更适合初学者的 `@on`、`@every`、`say()`、`ask()`、`save()`/`load()`
-- 编号及命名式内联 UI 控件
-- 无服务器加密 `.pysec` 密封包（`<py sealed="...">`）与远程安全桥接（`<py secure="...">`）
-- Game Kit（`pytml.game`）：Canvas、循环、手柄、音效与排行榜
-- 通过 `packages="..."`、`await install(...)` 与 `micropip` 支持科学计算库
+## 最适合使用 Pytml 的场景
 
-## 链接
+- **教学与课堂** — 发一个 `.html` 交互练习页，零安装、离线可打开。
+- **数据与内部小工具** — 把 CSV 清洗器、计算器、报表做成单个静态链接直接分享。
+- **黑客松与原型** — 2 分钟部署到 GitHub Pages。
+- **独立网页小游戏** — 把 Canvas、音效、手柄支持塞进一个 HTML 文件。
 
-官方网站 → https://pytml.js.org/
+---
 
-演示 → https://pytml.js.org/demo.html
+## 文档与链接
 
-GitHub → https://github.com/NodeX-AR/Pytml
+| 资源 | 链接 |
+| :--- | :--- |
+| 初学者指南 | [docs/BEGINNER_GUIDE.md](docs/BEGINNER_GUIDE.md) |
+| 生产级 Web 应用 | [docs/PRODUCTION_APPS.md](docs/PRODUCTION_APPS.md) |
+| Game Kit 文档 | [docs/GAME_KIT.md](docs/GAME_KIT.md) |
+| 安全代码与打包 | [docs/SECURE_CODE.md](docs/SECURE_CODE.md) |
+| API 参考 | [docs/README.md](docs/README.md) |
+| 在线演示 | [pytml.js.org/demo.html](https://pytml.js.org/demo.html) |
+| AI 参考 | [llms.txt](llms.txt) · [llms-full.txt](llms-full.txt) |
 
-## 许可证
+---
 
-Pytml 基于 Apache 2.0 许可证开源。
+## 安全边界说明
 
-## 安全说明
+- 默认通过 `element.text`（`textContent`）写入文本，可防 XSS；如使用 `element.html`，请先用 `escape()` 转义用户输入。
+- 任何在没有用户输入口令的情况下发往浏览器的代码都可被访客查看。真正的 API 密钥、密码和权威鉴权请务必放在 `<py secure="/api/...">` 对应的后端服务器上。
 
-Pytml 默认使用 `element.text`（`textContent` API），可防御 XSS 攻击。如使用 `element.html`，请先通过 `pytml.escape()` 对用户输入进行转义。
+## 许可证与支持
+
+基于 **Apache 2.0 许可证**开源。
+
+<div align="center">
+
+如果 Pytml 帮你省下了一台服务器，或让用 Python 写网页变得有趣，欢迎 **[到 GitHub 点个 Star](https://github.com/NodeX-AR/Pytml)**，让更多开发者发现它。
+
+</div>
