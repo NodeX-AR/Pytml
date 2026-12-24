@@ -12,8 +12,14 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
+app.disable('x-powered-by');
 app.set('trust proxy', 1);
 app.use(express.json({ limit: '1mb' }));
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
 
 // Rate limiting for filesystem and API endpoints
 const limiter = rateLimit({
@@ -117,5 +123,5 @@ app.get(/^\/[^/]*$/, limiter, (req, res, next) => {
 });
 
 app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Pytml 2.7.0 server listening on http://0.0.0.0:${PORT}`);
+  console.log(`Pytml 2.7.2 server listening on http://0.0.0.0:${PORT}`);
 });

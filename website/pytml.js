@@ -1,8 +1,8 @@
 /*
- * Pytml 2.7.0
+ * Pytml 2.7.2
  * Python + HTML, powered by Pyodide.
  *
- * Pytml 2.7.0 introduces a much simpler beginner syntax (@on, @btn.click,
+ * Pytml 2.7.2 introduces a much simpler beginner syntax (@on, @btn.click,
  * @every/@after, save/load, say, ask, .num/.css/.show/.hide, named inline UI
  * tags <btn>/<txt>/<out>/<num>/<slider>/<box>) while preserving 100% of
  * existing APIs, plus the Secure Code option (secure() / <py secure="...">)
@@ -13,8 +13,8 @@
 (function (global) {
   'use strict';
 
-  const VERSION = '2.7.0';
-  const PYODIDE_VERSION = '314.0.7';
+  const VERSION = '2.7.2';
+  const PYODIDE_VERSION = '314.0.8';
   const PYODIDE_INDEX = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
   const PYODIDE_SCRIPT = `${PYODIDE_INDEX}pyodide.js`;
   const MICROPYTHON_VERSION = '1.26.0';
@@ -399,7 +399,9 @@
     document.documentElement.classList.remove('pytml-booting');
     document.querySelectorAll('.pytml-boot-pill').forEach(el => {
       el.classList.add('pytml-boot-error');
-      el.innerHTML = `<span>${message || 'Python failed to load.'}</span>`;
+      const span = document.createElement('span');
+      span.textContent = message == null || message === '' ? 'Python failed to load.' : String(message);
+      el.replaceChildren(span);
     });
   }
 
@@ -2815,8 +2817,8 @@ def _dispatch_worker_event(name, event_name, data_json):
     bridge._emit_local(str(event_name), data)
 
 
-version = '2.7.0'
-pyodide_version = '314.0.7'
+version = '2.7.2'
+pyodide_version = '314.0.8'
 
 # ---- Pytml Game Kit (lazy) ---------------------------------------------------
 _GAME_NAMES = frozenset(['Animation', 'Canvas', 'Controls', 'DPad', 'Gamepad', 'HighScores', 'Image', 'Keyboard', 'Loop', 'Music', 'Rect', 'Sound', 'SoundHandle', 'SpriteSheet', 'TouchButton', 'Vec2', 'approach', 'audio', 'beep', 'circle_overlap', 'clamp', 'connected_gamepads', 'controls', 'delete_game', 'distance', 'dpad', 'exit_fullscreen', 'fullscreen', 'gamepad', 'keys', 'lerp', 'load_game', 'load_image', 'load_images', 'load_sound', 'loop', 'music', 'on_gamepad_connected', 'on_gamepad_disconnected', 'rect_overlap', 'save_game', 'sfx', 'sign', 'touch_button', 'vibrate'])
@@ -3899,8 +3901,11 @@ async def _pytml_run_source(source, isolated=False):
       const mounted = [];
       if (!fsObj || typeof fsObj.writeFile !== 'function') return mounted;
       for (const { path, bytes } of entries) {
-        const rel = String(path || '').replace(/^\/+/, '');
-        if (!rel) continue;
+        const raw = String(path || '').replace(/\\/g, '/').replace(/^\/+/, '');
+        if (!raw || raw.includes('\0')) continue;
+        const segments = raw.split('/').filter((s) => s && s !== '.');
+        if (!segments.length || segments.some((s) => s === '..')) continue;
+        const rel = segments.join('/');
         const slashIdx = rel.lastIndexOf('/');
         if (slashIdx > 0 && typeof fsObj.mkdirTree === 'function') {
           try { fsObj.mkdirTree(rel.slice(0, slashIdx)); } catch (_) {}

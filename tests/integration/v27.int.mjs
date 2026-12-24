@@ -14,7 +14,7 @@ async function test(name, fn) {
   }
 }
 
-console.log('Pytml 2.7.0 beginner syntax & secure code integration:');
+console.log('Pytml 2.7.2 beginner syntax & secure code integration:');
 
 await test('inline named UI tags (<txt>, <num>, <slider>, <btn>, <out>, <box>) and .num / .css / .show / .hide', async () => {
   const env = await boot({
