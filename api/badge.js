@@ -2,21 +2,20 @@
 export default async function handler(req, res) {
   res.setHeader('Content-Type', 'image/svg+xml');
   res.setHeader('Cache-Control', 'no-cache');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
 
   try {
     const token = process.env.GITHUB_TOKEN;
     const repo = 'NodeX-AR/Pytml';
     const path = 'count.json';
 
+    const headers = { 'Accept': 'application/vnd.github.v3+json' };
+    if (token) headers['Authorization'] = `token ${token}`;
+
     // Get the current count from GitHub
     const getRes = await fetch(
       `https://api.github.com/repos/${repo}/contents/${path}`,
-      {
-        headers: {
-          'Authorization': `token ${token}`,
-          'Accept': 'application/vnd.github.v3+json'
-        }
-      }
+      { headers }
     );
 
     let count = 0;

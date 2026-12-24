@@ -1,4 +1,4 @@
-// Reference remote Secure Code endpoint for Pytml 2.7.0 (<py secure="/api/secure">).
+// Reference remote Secure Code endpoint for Pytml 2.7.2 (<py secure="/api/secure">).
 // Keeps secret logic, keys, grading answers, and pricing rules off the browser while
 // exchanging JSON values cleanly with client-side Python.
 
@@ -27,7 +27,7 @@ export default async function handler(req, res) {
   }
 
   const send = (status, payload) => {
-    res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', ...cors });
+    res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'X-Content-Type-Options': 'nosniff', ...cors });
     res.end(JSON.stringify(payload));
   };
 
@@ -36,7 +36,7 @@ export default async function handler(req, res) {
       ok: true,
       data: {
         mode: 'remote-secure',
-        version: '2.7.0',
+        version: '2.7.2',
         serverTime: new Date().toISOString(),
         actions: ['verify_promo', 'grade', 'quote', 'echo']
       }
@@ -53,7 +53,7 @@ export default async function handler(req, res) {
 
   if (action === 'verify_promo') {
     const code = String(data.code || '').trim().toUpperCase();
-    const match = SECRET_PROMOS[code];
+    const match = Object.hasOwn(SECRET_PROMOS, code) ? SECRET_PROMOS[code] : null;
     if (!match) {
       return send(200, { ok: true, result: { valid: false, discount: 0, message: 'Invalid promo code' } });
     }
@@ -77,7 +77,8 @@ export default async function handler(req, res) {
   }
 
   if (action === 'quote') {
-    const units = Math.max(1, Number(data.units) || 1);
+    const rawUnits = Number(data.units);
+    const units = Number.isFinite(rawUnits) ? Math.min(1_000_000, Math.max(1, Math.floor(rawUnits))) : 1;
     const basePrice = 20;
     const tierDiscount = units >= 10 ? 0.2 : units >= 5 ? 0.1 : 0;
     const subtotal = units * basePrice;

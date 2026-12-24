@@ -1,6 +1,9 @@
-# Pytml 2.7.0
+# Pytml 2.7.2
 
-- **Instant MicroPython Mode (`<py fast>`)**: Added dual-engine support pairing full Pyodide `314.0.7` with sub-second MicroPython WASM (`1.26.0`, cached in CacheStorage) via `<py fast>`, `runtime="micropython"`, `<script data-runtime="micropython">`, or `PytmlConfig.runtime`—even allowing `<py fast>` UI blocks alongside `<py worker packages="numpy">` Pyodide threads on the same page.
+- **Pyodide 314.0.8**: Updated default Pyodide engine pin from `314.0.7` to `314.0.8`.
+- **Canonical Example & LLM Script URL**: Pointed all HTML examples and `llms.txt` / `llms-full.txt` to `https://pytml.js.org/pytml.js`, and explicitly documented not to use non-existent npm CDN URLs such as `https://cdn.jsdelivr.net/npm/pytml/dist/pytml.min.js`.
+- **Security Hardening**: Fixed DOM XSS in `failBootState`, added VFS path-traversal validation in `writeVfsEntries`, hardened API endpoints (`api/chat.mjs`, `api/secure.mjs`, `api/count.js`, `api/badge.js`, `api/seal.mjs`), and added defensive headers in `server.js`.
+- **Instant MicroPython Mode (`<py fast>`)**: Added dual-engine support pairing full Pyodide `314.0.8` with sub-second MicroPython WASM (`1.26.0`, cached in CacheStorage) via `<py fast>`, `runtime="micropython"`, `<script data-runtime="micropython">`, or `PytmlConfig.runtime`—even allowing `<py fast>` UI blocks alongside `<py worker packages="numpy">` Pyodide threads on the same page.
 - **Zero-TOML Multi-File VFS Mounting (`files="..."`, `mount()`)**: Mount helper `.py` modules, CSV datasets, JSON configs, and assets directly into Python's virtual filesystem using `<py files="helpers.py, data.csv">`, `mount="..."`, `<script data-files="...">`, or `await mount(...)` across Pyodide, MicroPython, and Web Workers.
 - **Two-Way Web Workers & Optional `SharedArrayBuffer` (`<py worker>`, `packages="..."`, File I/O)**: Run heavy NumPy/pandas/CSV computation off the UI thread with `<py id="engine" worker>`, stream live DOM updates (`ui.text`, `ui.html`, `ui.value`, `ui.css`, `ui.show`, `ui.hide`, `say(..., to=...)`, `download(...)`) and events (`progress(pct, label)`, `emit(name, data)` -> `@engine.on("progress")` / `pytml:worker-event`) with zero required COOP/COEP headers, read DOM values via `await ui.get(...)` or synchronous `ui.sync_get(...)` (backed by 64 KB `SharedArrayBuffer` + `Atomics` when `crossOriginIsolated`), declare dependencies cleanly on `<py packages="numpy, scikit-learn">` / `<script data-packages="...">` / `await install(...)`, import/export user files via `read_file()` and `download()`, read URL `params()`, copy with `copy_text()`, and catch app errors with `@on_error`.
 - **Simpler Beginner Syntax (100% backward compatible)**: Added `@on(el)` / `@el.click` / `@el.input` / `@el.submit` decorators (0-arg or 1-arg handlers), `@every(seconds)` / `@after(seconds)` timers, `say()`, `ask()`, `save()` / `load()` / `forget()`, `el.num`, `el.show()` / `el.hide()` / `el.toggle()`, `el.css()`, automatic `textwrap.dedent()` for indented `<py>` blocks, and named inline UI tags (`<btn id="...">`, `<txt id="...">`, `<num id="...">`, `<slider id="...">`, `<out id="...">`, `<box id="...">`) alongside all existing numbered `<btnN>` / `<txtN>` / `<inputN>` tags.
@@ -10,6 +13,13 @@
 - **Bundle Size**: `pytml.min.js` is ~172 KB minified (~47 KB gzipped; ~186 KB unminified) with dual Pyodide + MicroPython support, VFS mounting, two-way Web Workers + `SharedArrayBuffer`, declarative packages, browser I/O, Game Kit, beginner syntax, and the AES-GCM sealed bundle engine included.
 
 Changelog
+
+## 2.7.2 — 2026-12-23
+
+- Bumped Pytml version to `2.7.2` and Pyodide runtime to `314.0.8`.
+- Updated all examples to load `https://pytml.js.org/pytml.js` directly instead of `../pytml.js`.
+- Updated `llms.txt` and `llms-full.txt` to warn against non-existent CDN URLs (e.g. `https://cdn.jsdelivr.net/npm/pytml/dist/pytml.min.js`).
+- Fixed security bugs across runtime, API routes, and Express server (`failBootState` XSS, VFS path traversal guard, `api/secure.mjs` prototype lookup & bounds check, `api/count.js` null-prototype origins & bounds, `api/chat.mjs` input validation / header API key / rate-limit memory cap / error sanitization, `api/badge.js` token guard, and `server.js` security headers).
 
 ## 2.7.0 — 2026-12-11
 

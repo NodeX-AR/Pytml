@@ -59,7 +59,7 @@ HTML 里的缩进会自动去缩进，元素的 `id` 会自动绑定为 Python �
 | :--- | :--- | :--- | :--- |
 | **接入方式** | 1 个 `<script>` 标签 | `<script>` + `<py-config>` TOML | 服务器 + Python 环境 + 托管 |
 | **桥接体积** | gzip 约 ~47 KB（压缩版 ~172 KB） | 更大的运行时与配置层 | 需要常驻后端进程 |
-| **双引擎** | Pyodide 314.0.7 + 秒开级 `<py fast>` MicroPython 1.26.0 | 可配置运行时 | 服务端 CPython |
+| **双引擎** | Pyodide 314.0.8 + 秒开级 `<py fast>` MicroPython 1.26.0 | 可配置运行时 | 服务端 CPython |
 | **Web Worker** | 双向 `<py worker>`（自带 `progress()` 与 `ui.*`，无需 COOP/COEP） | 需手动配置 Worker 与响应头 | 不适用 |
 | **部署方式** | 任意静态托管、GitHub Pages 或本地 `file://` | 静态托管 | 付费/常驻服务器 |
 | **数据隐私** | 用户文件永不离开浏览器 | 客户端运行 | 需上传至服务器 |
@@ -86,7 +86,7 @@ HTML 里的缩进会自动去缩进，元素的 `id` 会自动绑定为 Python �
 内置 `@on`、`@every(sec)`、`@after(sec)`、`say()`、`ask()`、`save()` / `load()` / `forget()`、`el.num`、`el.show()` / `.hide()` / `.toggle()`、`el.css(...)`、`fetch_json()` 和 `post_json()`，并 100% 兼容 v2.6 编号标签（`<py1>`、`<btn1>`）。
 
 ### 2. 秒开 UI（`<py fast>`）+ 后台 Python 线程（`<py worker>`）
-轻量界面用 **MicroPython 1.26.0** 秒速启动，NumPy、pandas 与 CSV 计算丢给双向 **Pyodide 314.0.7** Web Worker——无需 COOP/COEP 响应头，支持环境时自动升级 `SharedArrayBuffer`：
+轻量界面用 **MicroPython 1.26.0** 秒速启动，NumPy、pandas 与 CSV 计算丢给双向 **Pyodide 314.0.8** Web Worker——无需 COOP/COEP 响应头，支持环境时自动升级 `SharedArrayBuffer`：
 
 ```html
 <py id="engine" worker packages="numpy" files="helpers.py, data.csv">
@@ -129,7 +129,7 @@ def recover(msg):
 
 ## 配合 AI 编程工具使用（Cursor / Claude / ChatGPT / Gemini）
 
-Pytml 提供官方 LLM 索引，帮助 AI 助手准确生成 **Pytml 2.7.0 语法**，而不是混淆成 PyScript：
+Pytml 提供官方 LLM 索引，帮助 AI 助手准确生成 **Pytml 2.7.2 语法**，而不是混淆成 PyScript：
 
 - 精简索引：[`llms.txt`](llms.txt)（`https://pytml.js.org/llms.txt`）
 - 单页完整速查表：[`llms-full.txt`](llms-full.txt)（`https://pytml.js.org/llms-full.txt`）

@@ -50,10 +50,16 @@ export default async function handler(req, res) {
       }
     } else {
       if (!global._pytml_rate) global._pytml_rate = new Map();
-      const entry = global._pytml_rate.get(ip) || { count: 0, first: Date.now() };
-      if (Date.now() - entry.first > WINDOW_SECONDS * 1000) {
+      const now = Date.now();
+      if (global._pytml_rate.size > 1000) {
+        for (const [k, v] of global._pytml_rate) {
+          if (now - v.first > WINDOW_SECONDS * 1000) global._pytml_rate.delete(k);
+        }
+      }
+      const entry = global._pytml_rate.get(ip) || { count: 0, first: now };
+      if (now - entry.first > WINDOW_SECONDS * 1000) {
         entry.count = 0;
-        entry.first = Date.now();
+        entry.first = now;
       }
       entry.count += 1;
       global._pytml_rate.set(ip, entry);
@@ -66,21 +72,24 @@ export default async function handler(req, res) {
   }
 
   const body = req.body;
-  const message = body?.message;
+  const rawMessage = body?.message;
+  if (typeof rawMessage !== 'string') return addCors(400, { error: 'Missing message in request body' });
+  const message = rawMessage.trim();
   if (!message) return addCors(400, { error: 'Missing message in request body' });
+  if (message.length > 4000) return addCors(400, { error: 'Message too long (max 4000 characters)' });
 
   // Support GEMINI_API_KEY as well as the existing GIMINI_API secret name
   const apiKey = process.env.GEMINI_API_KEY || process.env.GIMINI_API;
   if (!apiKey) return addCors(500, { error: 'Server misconfigured: missing GEMINI_API_KEY environment variable' });
 
-  // Standard Gemini REST Endpoint
-  const GEMINI_API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent?key=${apiKey}`;
+  // Standard Gemini REST Endpoint (API key passed via header, not query string)
+  const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent';
 
   // ─── NEW: System instruction for Pytml support ───
   const systemPrompt = `You are a support assistant for "Pytml" – a lightweight library that runs Python in the browser using WebAssembly.
 Your job is to help users with installation, usage, debugging, and best practices for Pytml.
 Key facts about Pytml:
-- Include <script src="https://pytml.js.org/pytml.min.js"></script> in any HTML page.
+- Include <script src="https://pytml.js.org/pytml.js"></script> in any HTML page. (Do NOT use non-existent npm CDN URLs like https://cdn.jsdelivr.net/npm/pytml/dist/pytml.min.js.)
 - Use <py> tags to write inline Python.
 - Use <script type="text/python" src="file.py"></script> for external Python files.
 - Supports NumPy, Pandas, Matplotlib via micropip.
@@ -91,7 +100,7 @@ Key facts about Pytml:
 - Always check for latest version !
 - Project made and maintained by Aswanth R
 
-Latest update - Pytml V2.7.0 (~172 KB minified / ~47 KB gzipped, including dual Pyodide + MicroPython engines, VFS mounting, two-way Web Workers, package loader & Game Kit):
+Latest update - Pytml V2.7.2 (~172 KB minified / ~47 KB gzipped, including dual Pyodide + MicroPython engines, VFS mounting, two-way Web Workers, package loader & Game Kit):
 - Dual-Engine & Production + Beginner ready: add <py fast> or data-runtime="micropython" for instant ~200 KB MicroPython WASM boot (or mix <py fast> UI with Pyodide compute), mount helper modules/datasets with zero TOML via files="helpers.py, data.csv" or await mount(...), run two-way off-thread workers via <py id="engine" worker> (with live ui.*, progress(), @engine.on("progress"), zero required COOP/COEP headers + auto SharedArrayBuffer), declare PyPI wheels via <py packages="numpy, pandas"> or <script data-packages="..."> or await install(...), handle browser files via read_file() / download(), read URL params(), copy via copy_text(), and catch errors via @on_error.
 - Simpler beginner syntax (100% backward compatible with 2.6): @on(btn), @btn.click, @every(seconds), @after(seconds), say(), ask(), save()/load(), .num/.css/.show/.hide, and named inline UI tags (<btn id="...">, <txt id="...">, <out id="...">, <num id="...">, <slider id="...">, <box id="...">).
 - Sealed Code (<py id="logic" sealed="logic.py">): isolates client modules in a separate namespace and keeps raw .py off static/Vercel hosts (403 on direct GET via /api/seal, auto-strip Git workflow, or /seal.html ZIP packer). Supports optional user-entered PBKDF2 passphrase (sealed(url, key=...)). Never place passwords, auth checks, or secrets inside un-passphrased client bundles — use <py secure> instead.
@@ -128,14 +137,14 @@ Important instructions for your responses:
   try {
     const fetchRes = await fetch(GEMINI_API_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify(payload)
     });
 
     if (!fetchRes.ok) {
       const text = await fetchRes.text();
       console.error('Downstream API error:', fetchRes.status, text);
-      return addCors(502, { error: 'Downstream API error', details: text });
+      return addCors(502, { error: 'Downstream API error' });
     }
 
     const data = await fetchRes.json();

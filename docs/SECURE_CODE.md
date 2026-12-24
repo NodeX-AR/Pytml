@@ -1,6 +1,6 @@
-# Pytml 2.7.0 Secure Code & Static Bundling Guide
+# Pytml 2.7.2 Secure Code & Static Bundling Guide
 
-Pytml 2.7.0 lets external Python code exchange data and values with your page using **Mode 1: Sealed Client Bundles** (for packaging, namespace isolation, transport obfuscation, or PBKDF2 user-passphrase locking) or **Mode 2: Remote Secure Endpoints** (for real server-side secrecy, API keys, and authentication).
+Pytml 2.7.2 lets external Python code exchange data and values with your page using **Mode 1: Sealed Client Bundles** (for packaging, namespace isolation, transport obfuscation, or PBKDF2 user-passphrase locking) or **Mode 2: Remote Secure Endpoints** (for real server-side secrecy, API keys, and authentication).
 
 Choose the mode that matches your security boundary:
 
