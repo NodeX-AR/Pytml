@@ -59,7 +59,7 @@ That's it. Indentation inside HTML is auto-dedented, HTML IDs are auto-bound as 
 | :--- | :--- | :--- | :--- |
 | **Setup** | 1 `<script>` tag | `<script>` + `<py-config>` TOML | Server + Python env + hosting |
 | **Bridge size** | ~47 KB gzipped (~172 KB min) | Larger runtime & config layer | Requires backend process |
-| **Dual engines** | Pyodide 314.0.7 + instant `<py fast>` MicroPython 1.26.0 | Configurable runtimes | Server CPython |
+| **Dual engines** | Pyodide 314.0.8 + instant `<py fast>` MicroPython 1.26.0 | Configurable runtimes | Server CPython |
 | **Web Workers** | Two-way `<py worker>` with `progress()` & `ui.*` (no COOP/COEP required) | Requires manual worker wiring / headers | N/A |
 | **Hosting** | Any static host, GitHub Pages, or local `file://` | Static host | Paid/always-on server |
 | **Data privacy** | User files never leave the browser | Client-side | Uploaded to server |
@@ -86,7 +86,7 @@ That's it. Indentation inside HTML is auto-dedented, HTML IDs are auto-bound as 
 Includes `@on`, `@every(sec)`, `@after(sec)`, `say()`, `ask()`, `save()` / `load()` / `forget()`, `el.num`, `el.show()` / `.hide()` / `.toggle()`, `el.css(...)`, `fetch_json()`, and `post_json()`. Classic v2.6 numbered tags (`<py1>`, `<btn1>`) remain 100% compatible.
 
 ### 2. Instant UI (`<py fast>`) + Background Python (`<py worker>`)
-Boot lightweight UIs in sub-second **MicroPython 1.26.0**, and offload NumPy, pandas, or CSV parsing to a two-way **Pyodide 314.0.7** Web Worker — no COOP/COEP headers required (with automatic `SharedArrayBuffer` upgrade when isolated):
+Boot lightweight UIs in sub-second **MicroPython 1.26.0**, and offload NumPy, pandas, or CSV parsing to a two-way **Pyodide 314.0.8** Web Worker — no COOP/COEP headers required (with automatic `SharedArrayBuffer` upgrade when isolated):
 
 ```html
 <py id="engine" worker packages="numpy" files="helpers.py, data.csv">
@@ -129,7 +129,7 @@ def recover(msg):
 
 ## Using Pytml with AI Coding Tools (Cursor, Claude, ChatGPT, Gemini)
 
-Pytml ships an official LLM index so AI assistants generate **valid Pytml 2.7.0 syntax** instead of confusing it with PyScript:
+Pytml ships an official LLM index so AI assistants generate **valid Pytml 2.7.2 syntax** instead of confusing it with PyScript:
 
 - Compact index: [`llms.txt`](llms.txt) (`https://pytml.js.org/llms.txt`)
 - Full single-page syntax cheatsheet: [`llms-full.txt`](llms-full.txt) (`https://pytml.js.org/llms-full.txt`)

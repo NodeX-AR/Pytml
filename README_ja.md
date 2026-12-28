@@ -59,7 +59,7 @@ HTML内のインデントは自動で除去され、要素の `id` はPython変�
 | :--- | :--- | :--- | :--- |
 | **導入** | `<script>` タグ1行 | `<script>` + `<py-config>` TOML | サーバー + Python環境 + ホスティング |
 | **ブリッジサイズ** | gzip時 ~47 KB（最小化 ~172 KB） | より大きなランタイム・設定層 | バックエンドプロセス必須 |
-| **デュアルエンジン** | Pyodide 314.0.7 + 超高速 `<py fast>` MicroPython 1.26.0 | 設定切替式 | サーバー側 CPython |
+| **デュアルエンジン** | Pyodide 314.0.8 + 超高速 `<py fast>` MicroPython 1.26.0 | 設定切替式 | サーバー側 CPython |
 | **Web Worker** | 双方向 `<py worker>`（`progress()` / `ui.*`、COOP/COEP不要） | 手動のワーカー・ヘッダー設定 | 非対応 |
 | **ホスティング** | 静的サイト・GitHub Pages・ローカル `file://` | 静的サイト | 常時稼働サーバー |
 | **プライバシー** | ユーザーファイルがブラウザ外に出ない | クライアント実行 | サーバーへ送信 |
@@ -86,7 +86,7 @@ HTML内のインデントは自動で除去され、要素の `id` はPython変�
 `@on`、`@every(sec)`、`@after(sec)`、`say()`、`ask()`、`save()` / `load()` / `forget()`、`el.num`、`el.show()` / `.hide()` / `.toggle()`、`el.css(...)`、`fetch_json()`、`post_json()` を内蔵。従来のv2.6記法（`<py1>`、`<btn1>`）も100%互換です。
 
 ### 2. 超高速UI（`<py fast>`）＋ バックグラウンドPython（`<py worker>`）
-軽量なUIは **MicroPython 1.26.0** で一瞬で起動し、NumPy / pandas / CSV解析は双方向 **Pyodide 314.0.7** Web Workerへオフロード。COOP/COEPヘッダーなしでも動作し、対応環境では自動で `SharedArrayBuffer` を使います：
+軽量なUIは **MicroPython 1.26.0** で一瞬で起動し、NumPy / pandas / CSV解析は双方向 **Pyodide 314.0.8** Web Workerへオフロード。COOP/COEPヘッダーなしでも動作し、対応環境では自動で `SharedArrayBuffer` を使います：
 
 ```html
 <py id="engine" worker packages="numpy" files="helpers.py, data.csv">
@@ -129,7 +129,7 @@ def recover(msg):
 
 ## AIコーディングツールで Pytml を使う（Cursor / Claude / ChatGPT / Gemini）
 
-AIがPyScriptと混同せず**正しい Pytml 2.7.0 の構文**を生成できるよう、公式LLMリファレンスを公開しています：
+AIがPyScriptと混同せず**正しい Pytml 2.7.2 の構文**を生成できるよう、公式LLMリファレンスを公開しています：
 
 - コンパクト索引: [`llms.txt`](llms.txt)（`https://pytml.js.org/llms.txt`）
 - 1ページ完全チートシート: [`llms-full.txt`](llms-full.txt)（`https://pytml.js.org/llms-full.txt`）

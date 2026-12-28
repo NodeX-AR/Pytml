@@ -1,4 +1,4 @@
-"""Python-side API reference for Pytml 2.7.0.
+"""Python-side API reference for Pytml 2.7.2.
 
 The browser distribution provides this module dynamically through Pyodide.
 """
@@ -7,8 +7,8 @@ The browser distribution provides this module dynamically through Pyodide.
 # not need a separate Python package download. This file documents the module
 # surface for source builds, editors and contributors.
 
-version = "2.7.0"
-pyodide_version = "314.0.7"
+version = "2.7.2"
+pyodide_version = "314.0.8"
 
 
 class Event(dict):

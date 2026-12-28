@@ -1,4 +1,4 @@
-# Pytml 2.7.0 Production Web Apps
+# Pytml 2.7.2 Production Web Apps
 
 Pytml scales smoothly from a 3-line beginner snippet to multi-module, production browser applications—with **zero TOML/JSON configuration files** and a **~47 KB gzipped (~172 KB min)** bridge that beats PyScript on speed, bundle weight, and simplicity.
 

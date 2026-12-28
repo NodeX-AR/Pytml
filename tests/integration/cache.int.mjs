@@ -3,7 +3,7 @@ import fs from 'node:fs';
 let fails = 0;
 const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
 
-const BASE = 'https://cdn.jsdelivr.net/pyodide/v314.0.7/full/';
+const BASE = 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/';
 const MIME = { '.wasm': 'application/wasm', '.json': 'application/json', '.zip': 'application/zip' };
 
 class FakeCache {
@@ -56,7 +56,7 @@ let env = await boot({ html, setup: mk(caches), pyodideOpts: viaFetch });
 ok(env.output().includes('booted 42'), 'cold boot runs Python');
 ok(hits(log, 'python_stdlib.zip') === 1, 'cold boot downloads stdlib once');
 await new Promise(r => setTimeout(r, 200));
-const store = caches.stores.get('pytml-pyodide-314.0.7');
+const store = caches.stores.get('pytml-pyodide-314.0.8');
 ok(store && store.map.has(BASE + 'python_stdlib.zip'), 'stdlib stored in Cache Storage after first load');
 ok(!caches.stores.has('pytml-pyodide-0.0.1'), 'old Pyodide-version cache removed');
 ok(caches.stores.has('someone-elses-cache'), 'unrelated caches untouched');
@@ -83,7 +83,7 @@ ok(done === true, 'preload() resolves true');
 ok(['pyodide-lock.json', 'python_stdlib.zip', 'pyodide.asm.wasm'].every(f => hits(log, f) === 1), 'preload fetched lock, stdlib and wasm');
 const st = await env.window.Pytml.cache.status();
 ok(st.ready === true && st.entries.length === 3 && st.supported, 'status(): ready with 3 entries');
-const wasm = c2.stores.get('pytml-pyodide-314.0.7').map.get(BASE + 'pyodide.asm.wasm');
+const wasm = c2.stores.get('pytml-pyodide-314.0.8').map.get(BASE + 'pyodide.asm.wasm');
 ok(wasm && wasm.headers.some(([k, v]) => k === 'content-type' && v === 'application/wasm'), 'wasm keeps Content-Type: application/wasm (needed for streaming compile)');
 log.length = 0;
 const again = await env.window.fetch(BASE + 'pyodide.asm.wasm');
@@ -96,11 +96,11 @@ await env.window.fetch(BASE + 'pyodide-lock.json', { headers: { Range: 'bytes=0-
 await env.window.fetch('https://example.com/other.wasm');
 await env.window.fetch(BASE + 'pyodide.asm.mjs');
 ok(log.length === 4, 'POST, Range, foreign URLs and .mjs loaders bypass the cache (' + log.length + ' network calls)');
-ok(!c2.stores.get('pytml-pyodide-314.0.7').map.has(BASE + 'pyodide.asm.mjs'), '.mjs never stored');
+ok(!c2.stores.get('pytml-pyodide-314.0.8').map.has(BASE + 'pyodide.asm.mjs'), '.mjs never stored');
 // a failed download is not cached
-const before = c2.stores.get('pytml-pyodide-314.0.7').map.size;
+const before = c2.stores.get('pytml-pyodide-314.0.8').map.size;
 await env.window.fetch(BASE + 'not-there.json');
-ok(c2.stores.get('pytml-pyodide-314.0.7').map.size === before, '404 responses are not cached');
+ok(c2.stores.get('pytml-pyodide-314.0.8').map.size === before, '404 responses are not cached');
 // clear()
 ok(await env.window.Pytml.cache.clear() === true && c2.stores.size === 0, 'clear() deletes Pytml caches');
 env.close();

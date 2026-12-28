@@ -59,7 +59,7 @@ Fertig. Eingerückter Code in HTML wird automatisch bereinigt, HTML-IDs werden a
 | :--- | :--- | :--- | :--- |
 | **Einrichtung** | 1 `<script>`-Tag | `<script>` + `<py-config>`-TOML | Server + Python-Umgebung + Hosting |
 | **Bridge-Größe** | ~47 KB gzip (~172 KB min) | Größere Runtime-/Konfig-Schicht | Benötigt Backend-Prozess |
-| **Dual-Engines** | Pyodide 314.0.7 + blitzschnelles `<py fast>` MicroPython 1.26.0 | Konfigurierbare Runtimes | Server-CPython |
+| **Dual-Engines** | Pyodide 314.0.8 + blitzschnelles `<py fast>` MicroPython 1.26.0 | Konfigurierbare Runtimes | Server-CPython |
 | **Web Workers** | Bidirektionales `<py worker>` mit `progress()` & `ui.*` (ohne COOP/COEP) | Manuelle Worker-/Header-Einrichtung | Nicht anwendbar |
 | **Hosting** | Jeder statische Host, GitHub Pages oder lokal `file://` | Statischer Host | Laufender Server |
 | **Datenschutz** | Benutzerdateien verlassen den Browser nicht | Clientseitig | Upload auf Server |
@@ -86,7 +86,7 @@ Fertig. Eingerückter Code in HTML wird automatisch bereinigt, HTML-IDs werden a
 Mit `@on`, `@every(sec)`, `@after(sec)`, `say()`, `ask()`, `save()` / `load()` / `forget()`, `el.num`, `el.show()` / `.hide()` / `.toggle()`, `el.css(...)`, `fetch_json()` und `post_json()`. Klassische v2.6-Tags (`<py1>`, `<btn1>`) bleiben zu 100 % kompatibel.
 
 ### 2. Blitzstart-UI (`<py fast>`) + Hintergrund-Python (`<py worker>`)
-Leichte UIs starten in Sekundenbruchteilen mit **MicroPython 1.26.0**, während NumPy, pandas oder CSV-Analysen im bidirektionalen **Pyodide-314.0.7**-Web-Worker laufen — ganz ohne COOP/COEP-Header (mit automatischem `SharedArrayBuffer`-Upgrade):
+Leichte UIs starten in Sekundenbruchteilen mit **MicroPython 1.26.0**, während NumPy, pandas oder CSV-Analysen im bidirektionalen **Pyodide-314.0.8**-Web-Worker laufen — ganz ohne COOP/COEP-Header (mit automatischem `SharedArrayBuffer`-Upgrade):
 
 ```html
 <py id="engine" worker packages="numpy" files="helpers.py, data.csv">
@@ -129,7 +129,7 @@ def recover(msg):
 
 ## Pytml mit KI-Coding-Tools nutzen (Cursor, Claude, ChatGPT, Gemini)
 
-Pytml bringt eine offizielle LLM-Referenz mit, damit KI-Assistenten **gültige Pytml-2.7.0-Syntax** erzeugen statt sie mit PyScript zu verwechseln:
+Pytml bringt eine offizielle LLM-Referenz mit, damit KI-Assistenten **gültige Pytml-2.7.2-Syntax** erzeugen statt sie mit PyScript zu verwechseln:
 
 - Kompakter Index: [`llms.txt`](llms.txt) (`https://pytml.js.org/llms.txt`)
 - Vollständiges Single-Page-Cheatsheet: [`llms-full.txt`](llms-full.txt) (`https://pytml.js.org/llms-full.txt`)

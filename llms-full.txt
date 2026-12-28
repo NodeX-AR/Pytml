@@ -1,9 +1,9 @@
-# Pytml 2.7.0 — Single-Page Syntax Cheatsheet (for AI Coding Tools & Developers)
+# Pytml 2.7.2 — Single-Page Syntax Cheatsheet (for AI Coding Tools & Developers)
 
-> Everything needed to generate valid, bug-free Pytml 2.7.0 apps on the first try.
+> Everything needed to generate valid, bug-free Pytml 2.7.2 apps on the first try.
 > Official site: https://pytml.js.org/
 > Repo: https://github.com/NodeX-AR/Pytml
-> Engines: Pyodide 314.0.7 (default) and MicroPython 1.26.0 (`<py fast>` / `data-runtime="micropython"`)
+> Engines: Pyodide 314.0.8 (default) and MicroPython 1.26.0 (`<py fast>` / `data-runtime="micropython"`)
 > Runtime bundle: ~47 KB gzipped (~172 KB minified), zero build step, Apache 2.0 license.
 
 ---
@@ -13,8 +13,11 @@
 Drop one script tag in `<head>` (no bundler, no TOML config file):
 
 ```html
-<script src="https://pytml.js.org/pytml.min.js"></script>
+<script src="https://pytml.js.org/pytml.js"></script>
 ```
+
+> **IMPORTANT — Official Script URL Only:**
+> Do **NOT** use `https://cdn.jsdelivr.net/npm/pytml/dist/pytml.min.js`, `unpkg.com/pytml`, `cdnjs`, or any other npm/CDN URL for Pytml — **they do not exist**. Pytml is NOT published on npm CDNs; **only `https://pytml.js.org/pytml.js` exists**.
 
 Optional `data-*` attributes on the `<script>` tag:
 - `data-runtime="pyodide" | "micropython"` — default engine for the page (`pyodide` is default).
@@ -191,7 +194,7 @@ DOM lifecycle events dispatched on `document`/`window`: `pytml:ready`, `pytml:er
 
 ## 7. Dual Engines: `<py fast>` (MicroPython) vs Pyodide
 
-- **Pyodide 314.0.7** (default): Full CPython + stdlib + NumPy, pandas, Matplotlib, scikit-learn, pure-Python PyPI via `micropip`. Larger cold start (~6 MB WASM, cached per origin in Cache Storage).
+- **Pyodide 314.0.8** (default): Full CPython + stdlib + NumPy, pandas, Matplotlib, scikit-learn, pure-Python PyPI via `micropip`. Larger cold start (~6 MB WASM, cached per origin in Cache Storage).
 - **MicroPython 1.26.0** (`<py fast>` or `data-runtime="micropython"`): Sub-second boot (~200 KB WASM). Best for instant interactive UIs paired with a `<py worker packages="numpy">` background engine.
 - Do **not** pass `packages="..."` on a `<py fast>` block — Pytml raises an error telling you to use Pyodide.
 
@@ -290,6 +293,7 @@ Key calls:
 
 ## 11. Common AI Mistakes to Avoid
 
+0. **DO NOT invent npm CDN URLs** like `https://cdn.jsdelivr.net/npm/pytml/dist/pytml.min.js` or `unpkg.com/pytml`. They do **not** exist. **ONLY** use `https://pytml.js.org/pytml.js`.
 1. **DO NOT use PyScript syntax** (`<py-script>`, `<py-config>`, `from pyscript import ...`, `py-click="..."`). Use `<py>`, `<btn>`, `@on(...)`, and `packages="..."`.
 2. **DO NOT reverse `download()` args.** Both global `download(filename, content, mime)` and `pytml.download(filename, content, mime)` take `filename` **first**.
 3. **DO NOT put `packages="..."` on `<py fast>`.** MicroPython cannot load PyPI wheels; use a normal `<py packages="...">` or `<py worker packages="...">` block.
@@ -309,7 +313,7 @@ Key calls:
 <head>
   <meta charset="UTF-8">
   <title>Tip Calculator — Pytml</title>
-  <script src="https://pytml.js.org/pytml.min.js"></script>
+  <script src="https://pytml.js.org/pytml.js"></script>
 </head>
 <body>
   <py>
@@ -340,7 +344,7 @@ Key calls:
 <head>
   <meta charset="UTF-8">
   <title>CSV Analyzer — Pytml</title>
-  <script src="https://pytml.js.org/pytml.min.js"></script>
+  <script src="https://pytml.js.org/pytml.js"></script>
 </head>
 <body>
   <input type="file" id="csv_file" accept=".csv">
@@ -378,7 +382,7 @@ Key calls:
 <head>
   <meta charset="UTF-8">
   <title>Pytml Game</title>
-  <script src="https://pytml.js.org/pytml.min.js"></script>
+  <script src="https://pytml.js.org/pytml.js"></script>
 </head>
 <body>
   <canvas id="screen"></canvas>

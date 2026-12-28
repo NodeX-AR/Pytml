@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use Pytml in your research or teaching, please cite it using the metadata below."
 
 title: "Pytml: Python in Your HTML with a Single Script Tag"
-abstract: "Pytml 2.7.0 is a lightweight JavaScript bridge that runs Python directly inside HTML using Pyodide. It requires no backend server, includes beginner-friendly inline UI tags and Python decorators, a lazy Game Kit, AES-GCM sealed .pysec bundles with live Seal-on-Fetch (/api/seal) protection, and remote secure value bridges."
-version: 2.7.0
+abstract: "Pytml 2.7.2 is a lightweight JavaScript bridge that runs Python directly inside HTML using Pyodide. It requires no backend server, includes beginner-friendly inline UI tags and Python decorators, a lazy Game Kit, AES-GCM sealed .pysec bundles with live Seal-on-Fetch (/api/seal) protection, and remote secure value bridges."
+version: 2.7.2
 date-released: "2026-12-09"
 
 authors:

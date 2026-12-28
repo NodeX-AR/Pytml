@@ -1,6 +1,6 @@
-# Pytml 2.7.0 Beginner Guide
+# Pytml 2.7.2 Beginner Guide
 
-Pytml 2.7.0 keeps **100% of v2.6 features intact** (`<py1>`, `<btn1>`, `.on("click", ...)`, `pytml.game`, etc.) while making everyday scripts shorter, cleaner, and friendlier for beginners.
+Pytml 2.7.2 keeps **100% of v2.6 features intact** (`<py1>`, `<btn1>`, `.on("click", ...)`, `pytml.game`, etc.) while making everyday scripts shorter, cleaner, and friendlier for beginners.
 
 ---
 

@@ -6,10 +6,10 @@ import { minify } from '../tools/minify.mjs';
 const src = await readFile('src/pytml-runtime.js', 'utf8');
 
 
-test('Pytml is version 2.7.0 and pins Pyodide 314.0.7', () => {
-  assert.match(src, /VERSION = '2\.7\.0'/);
-  assert.match(src, /^version = '2\.7\.0'$/m);
-  assert.match(src, /PYODIDE_VERSION = '314\.0\.7'/);
+test('Pytml is version 2.7.2 and pins Pyodide 314.0.8', () => {
+  assert.match(src, /VERSION = '2\.7\.2'/);
+  assert.match(src, /^version = '2\.7\.2'$/m);
+  assert.match(src, /PYODIDE_VERSION = '314\.0\.8'/);
   assert.match(src, /cdn\.jsdelivr\.net\/pyodide\/v\$\{PYODIDE_VERSION\}\/full/);
 });
 

@@ -1,4 +1,4 @@
-// Pytml 2.7.0 Seal-on-Fetch endpoint & direct .py guard.
+// Pytml 2.7.2 Seal-on-Fetch endpoint & direct .py guard.
 // Encrypts <py sealed="login.py"> sources on the server/edge BEFORE sending them
 // over the network, while blocking direct GET requests to sealed .py files (403).
 
@@ -170,6 +170,7 @@ export default async function handler(req, res, customRoot = '') {
     res.writeHead(status, {
       'Content-Type': 'application/json; charset=utf-8',
       'Cache-Control': 'no-store, private',
+      'X-Content-Type-Options': 'nosniff',
       ...extraHeaders
     });
     res.end(JSON.stringify(payload));
@@ -213,7 +214,8 @@ export default async function handler(req, res, customRoot = '') {
       const text = await readFile(resolved.abs, 'utf8');
       res.writeHead(200, {
         'Content-Type': 'text/x-python; charset=utf-8',
-        'Cache-Control': 'public, max-age=60'
+        'Cache-Control': 'public, max-age=60',
+        'X-Content-Type-Options': 'nosniff'
       });
       return res.end(text);
     } catch {

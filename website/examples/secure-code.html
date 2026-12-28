@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pytml 2.7.0 — Secure Code &amp; Passphrase-Sealed Bundles</title>
-  <script src="../pytml.js"></script>
+  <title>Pytml 2.7.2 — Secure Code &amp; Passphrase-Sealed Bundles</title>
+  <script src="https://pytml.js.org/pytml.js"></script>
   <style>
     body { font-family: system-ui, sans-serif; background: #070a12; color: #eef2ff; margin: 0; padding: 36px 20px; }
     main { max-width: 780px; margin: auto; background: #0e1322; border: 1px solid #202941; border-radius: 16px; padding: 28px; }
@@ -24,7 +24,7 @@
     <p><a href="../demo.html">← Back to demos</a></p>
     <h1>Secure Code &amp; Passphrase-Sealed Bundles</h1>
     <p class="sub">
-      Pytml 2.7.0 separates client-side module packaging from true server-side secrecy:<br>
+      Pytml 2.7.2 separates client-side module packaging from true server-side secrecy:<br>
       1. <strong>Passphrase-Sealed Bundles</strong> (<code>await sealed("secret-logic.pysec", key=...)</code>): uses WebCrypto PBKDF2-SHA256 + AES-256-GCM without shipping decryption keys inside the bundle. Use <a href="../seal.html">No-CLI Browser Sealer →</a> for static deployments.<br>
       2. <strong>Remote Secure Endpoint</strong> (<code>&lt;py secure="/api/secure"&gt;</code>): keeps credentials, promo codes, answer keys, and private API keys strictly on the server.
     </p>

@@ -4,7 +4,8 @@ const PATH = 'count.json';
 const FLUSH_MS = 60_000;
 const FLUSH_THRESHOLD = 25;
 
-let buffer = { total: 0, origins: {} };
+const MAX_TRACKED_ORIGINS = 500;
+let buffer = { total: 0, origins: Object.create(null) };
 let cachedTotal = 0;
 let lastFlush = 0;
 let flushing = null;
@@ -42,25 +43,35 @@ async function writeCount(token, payload, sha) {
 function flush() {
   if (flushing || buffer.total === 0) return flushing;
   const token = process.env.GITHUB_TOKEN;
+  if (!token) return null;
   const snapshot = buffer;
-  buffer = { total: 0, origins: {} };
+  buffer = { total: 0, origins: Object.create(null) };
   lastFlush = Date.now();
 
   flushing = (async () => {
     try {
       const { data, sha } = await readCount(token);
       data.total = (data.total || 0) + snapshot.total;
-      data.origins = data.origins || {};
-      for (const [o, n] of Object.entries(snapshot.origins)) {
-        data.origins[o] = (data.origins[o] || 0) + n;
+      const nextOrigins = Object.create(null);
+      if (data.origins && typeof data.origins === 'object') {
+        for (const [o, n] of Object.entries(data.origins)) {
+          if (o === '__proto__' || o === 'constructor' || o === 'prototype') continue;
+          nextOrigins[o] = Number(n) || 0;
+        }
       }
+      for (const [o, n] of Object.entries(snapshot.origins)) {
+        nextOrigins[o] = (nextOrigins[o] || 0) + n;
+      }
+      data.origins = nextOrigins;
       data.lastUpdated = new Date().toISOString();
       await writeCount(token, data, sha);
       cachedTotal = data.total;
     } catch (err) {
       buffer.total += snapshot.total;
       for (const [o, n] of Object.entries(snapshot.origins)) {
-        buffer.origins[o] = (buffer.origins[o] || 0) + n;
+        if (Object.keys(buffer.origins).length < MAX_TRACKED_ORIGINS || Object.hasOwn(buffer.origins, o)) {
+          buffer.origins[o] = (buffer.origins[o] || 0) + n;
+        }
       }
       console.error('flush failed:', err);
     } finally {
@@ -74,14 +85,22 @@ function flush() {
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
 
-  let origin = req.headers.origin || '';
+  let origin = '';
+  const rawOrigin = req.headers.origin || '';
+  if (rawOrigin) {
+    try { origin = new URL(rawOrigin).origin; } catch {}
+  }
   if (!origin && req.headers.referer) {
     try { origin = new URL(req.headers.referer).origin; } catch {}
   }
-  if (!origin) origin = 'unknown';
+  if (!origin || origin === 'null' || origin === '__proto__' || origin === 'constructor' || origin === 'prototype') {
+    origin = 'unknown';
+  }
 
   buffer.total += 1;
-  buffer.origins[origin] = (buffer.origins[origin] || 0) + 1;
+  if (Object.keys(buffer.origins).length < MAX_TRACKED_ORIGINS || Object.hasOwn(buffer.origins, origin)) {
+    buffer.origins[origin] = (buffer.origins[origin] || 0) + 1;
+  }
 
   if (buffer.total >= FLUSH_THRESHOLD || Date.now() - lastFlush >= FLUSH_MS) {
     flush().catch(() => {});
