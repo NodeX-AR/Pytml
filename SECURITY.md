@@ -13,10 +13,6 @@ curl -sL pytml.js.org/HOF
 ```
 *Want to be added to this list? Submit a Pull Request, report a bug, or find a security vulnerability. Every contribution counts!*
 
-If you are using the next version to help us test it, you can load it here:
-```html
-<script src="https://cdn.jsdelivr.net/gh/NodeX-AR/Pytml@Test-Version/pytml.js"></script>
-```
 
 | Version | Supported          |
 | ------- | ------------------ |
